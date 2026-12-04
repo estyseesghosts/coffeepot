@@ -286,3 +286,8 @@ A cache-coherency protocol where each cache line is Modified, Exclusive, Shared 
 
 ### Address space identifier (ASID)
 An 8-bit tag so translation entries from different processes can coexist in the TLB. See [ARM11 MPCore internals](ctr/hardware/arm11-mpcore.md#address-translation-mmu).
+
+<a name="secure-monitor"></a>
+
+### Secure monitor
+The most privileged code layer on the NX and OZ platforms: it runs before the [kernel](#kernel), holds key material, and handles transitions such as sleep and reset. Compromising it is a distinct capability from kernel compromise. See [NX OS](nx/software/os.md) and [OZ security model](oz/software/security.md).

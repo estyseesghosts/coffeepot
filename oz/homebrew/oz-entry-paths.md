@@ -1,6 +1,6 @@
 # Switch 2 homebrew entry paths
 
-A Switch 2 homebrew entry path is a way to start code or a program that Nintendo did not ship. What that program can do depends on *where it runs*: inside a game's scripting environment, as native code in that game's process, or in a separate system process. This guide compares demonstrated paths with research ideas, then explains how to turn an entry into a usable developer environment.
+A Switch 2 homebrew entry path is a way to start code or a program that Nintendo did not ship. What that program can do depends on *where it runs*: inside a game's scripting environment, as native code in that game's process, or in a separate system process. This guide compares demonstrated paths with research ideas, explains how to turn an entry into a usable developer environment, and then walks the hypothetical road from the demonstrated ns2jb session toward something like NX-Atmosphère, stage by stage with its blockers.
 
 As of 12 November 2026, [CivHomebrew](https://github.com/XITRIX/CivHomebrew) provides game-hosted applications, and [ns2jb](https://pepsipu.com/blog/2026-10-switch2-jailbreak-ns2jb/) demonstrated native system-process execution on firmware 23.0.1. These outcomes are different; neither establishes a persistent, unrestricted custom firmware. See [homebrew environments](state-and-workflow.md) for current project prerequisites and [why NX entry paths differ](nx-entry-paths.md) for the original Switch comparison.
 
@@ -20,6 +20,7 @@ For a research result, record console model, firmware, game and version, process
 | Application-slot takeover | [Hypothesis] Investigate ns2jb loader substitution with a native application descriptor on a supported 23.0.1 session. | Hardware process creation, foreground status, resource budget and lifecycle are unverified; see [Path B1](#path-b1-investigate-an-nx-like-application-takeover). |
 | Game plus a new service flaw | [Hypothesis] The demonstrated ns2jb chain makes this a credible *class* of research. No new post-patch escalation is established here. | A separate reachable flaw and a reliable way to use the resulting privileges would still be required. |
 | Compatibility or hardware research | [Hypothesis] Compatibility layers and boot interfaces are distinct potential research surfaces. | Neither an NX compatibility feature nor NX hardware tooling establishes an OZ exploit. |
+| Atmosphère-like environment | [Hypothesis] A staged decomposition of the goal, grounded in the demonstrated 23.0.1 session; see the [roadmap](#from-ns2jb-to-an-atmosphere-like-environment-the-staged-roadmap). | Not established; the chain reaches system-module level only, and persistence is the unsolved core. |
 
 ## Path A: make a game-hosted application
 
@@ -105,6 +106,123 @@ The supplied private `switch2/NX2_NOTES.md` describes a local Eden-derived Switc
 
 Use the emulator to construct a minimal test and locate the first missing initialization step. Then run the equivalent supported probe on hardware and compare process identity, return codes, memory allocation, event order and output. Retain emulator commit, configuration, enabled stubs and firmware context. A matching result is evidence only for the tested operation; emulator frame times are never console measurements. See [differential research](../engineering/research-questions.md#9-which-emulator-assumptions-match-hardware).
 
+The [staged roadmap](#from-ns2jb-to-an-atmosphere-like-environment-the-staged-roadmap) below decomposes the whole ns2jb-to-Atmosphère hypothetical into stages, each with its own blockers and pass conditions.
+
+## From ns2jb to an Atmosphere-like environment: the staged roadmap
+
+[Hypothesis] "Running something like NX-Atmosphere on OZ" is a useful research goal precisely because it forces one question apart into several. On NX, [Atmosphère](../../nx/homebrew/atmosphere-and-running.md) is not one program but components at different privilege levels: Fusée loads a custom **[secure monitor](../../glossary.md#secure-monitor)** and patched boot software each boot; Exosphère replaces the secure monitor; Stratosphère provides custom system modules injected at boot; Troposphère applies code patches; title override then runs homebrew in an application slot. Each component requires the privileges of its own level in the [five-level compromise framing](../software/security.md#five-levels-of-compromise). The demonstrated ns2jb chain reaches level 2 only: a privileged system-module session, tethered to a host, on 23.0.1.
+
+The hypothetical therefore decomposes into six stages. Walk them in order: each stage's outcome says nothing about the later ones, each stage produces research value on its own, and each stage's blocker is a separate, falsifiable question.
+
+### Stage overview
+
+| Stage | Delivers | Compromise level | Principal blocker | State |
+| ----- | -------- | ---------------- | ----------------- | ----- |
+| [0. Reliable session](#stage-0-make-session-acquisition-boring) | A repeatable privileged session | 2 | Acquisition is timing- and layout-sensitive; the known escalation is patched in 23.5.0 | [Reported] partially demonstrated |
+| [1. Capability inventory](#stage-1-inventory-what-the-session-grants) | A true map of what the session may do | 2 | Methodical effort only | Method exists |
+| [2. Application slot](#stage-2-from-a-session-to-an-application-slot) | A custom program running as a real application | 2, possibly higher — undetermined | Process-manager authority, foreground status, lifecycle | [Hypothesis] Path B1 |
+| [3. Homebrew ABI](#stage-3-a-homebrew-abi-and-libraries) | A loader and ABI others can build against | — | Engineering volume; every assumption hardware-tested | [Hypothesis] |
+| [4. Subsystem bring-up](#stage-4-subsystem-bring-up-especially-graphics) | Input, audio, storage, display, GPU | — | The gsv/vi2/NVN2 service surface | [Hypothesis], with [Reported] emulator evidence |
+| [5. Persistence](#stage-5-persistence-the-unsolved-core) | A session that returns after reboot | 3–5 | No boot-chain authority of any documented kind | Not established |
+| [6. Kernel and secure monitor](#stage-6-kernel-and-secure-monitor) | Kernel patches; an Exosphère analog | 4–5 | No known vulnerability; new mitigations | Not established |
+
+### Stage 0: make session acquisition boring
+
+[Reported] The kurumuz fork's README describes a hardware test where acquisition failed several times before one successful run, notes that the filesystem stage is timing-sensitive, and reports memory-layout changes tied to a microSD Express support update. The public PPPwn write-up makes the same point from the other direction: the underlying memory-corruption defect was simple, but arranging the kernel heap around it reliably was not. **Acquisition reliability is its own engineering artifact, separate from the vulnerability.**
+
+First questions, before any new escalation:
+
+- **Measure, do not assume.** Log a fixed number of fresh acquisition attempts under recorded conditions — console, firmware, game and update, launcher revision, network path, host build — and publish the success rate and the stage at which each attempt failed. That becomes a [measured] result, and it is the prerequisite for everything else on this page.
+- **Treat the 23.5.0 patch as a stage boundary.** SwitchBrew documents the `fs` escalation as fixed there. Game-process entries may remain usable on newer firmware, but the privileged outcome then requires a separately verified escalation.
+- **Handle interrupted cleanup.** A timed-out operation has an unknown outcome; follow [Path B](#path-b-work-within-the-demonstrated-native-session) step 2 and the fork's cleanup guidance before any retry.
+
+**Pass:** acquisition statistics with a failure taxonomy on named conditions — not a single successful demonstration.
+
+### Stage 1: inventory what the session grants
+
+A privileged system-process session is powerful but bounded, and the bound is written down. Every program — privileged or not — runs under a signed **[NPDM](../glossary.md#npdm)** descriptor constrained by an **[ACID](../glossary.md#acid)** in the current firmware's format. The PS4 record is the cautionary example: processes with root-like identity still met sandbox, syscall and executable-authentication walls, so jailbreak payloads had to patch several kernel functions instead of simply "becoming root". Assume the demonstrated session's descriptor limits which services it can acquire and which syscalls it may use; test each before building on it.
+
+Treat identity binding as a question, not an assumption. On early NX firmware, the service manager treated an uninitialized session as privileged because identity defaulted to zero (`smhax`); the fix was an explicit initialization state machine, not a patch to one input. Whether OZ service authorization is initialization-order safe is one of the open questions [why NX entry paths differ](nx-entry-paths.md) sets for any existing session.
+
+**Deliverable:** the [Path B](#path-b-work-within-the-demonstrated-native-session) capability matrix — absent wrapper, denied session, unknown command and failed initialization kept as four different results — plus the session's own descriptor facts: process type, service list, syscall mask, address-space type, core affinity, priorities.
+
+### Stage 2: from a session to an application slot
+
+This is [Path B1](#path-b1-investigate-an-nx-like-application-takeover): reproduce the helper (Gate 1), compare the application descriptor and launch context (Gate 2), attempt a minimal application-slot launch (Gate 3). The distinction that carries the whole stage:
+
+- **Loader substitution** is demonstrated. The ns2jb author describes substituting an executable while preserving signed metadata, and the demo runs ordinary system-module code. [Reverse-engineered: pepsipu]
+- **Application takeover** is not demonstrated. An application launch additionally involves the process manager, a resource limit, foreground activation and lifecycle that a `ro`-context substitution does not touch. No reviewed source establishes that changing the target descriptor alone is sufficient.
+
+Blockers:
+
+- Whether the privileged session can observe — let alone drive — the process-manager path for an application launch is unverified. Establish that with read-only controls before attempting creation.
+- The application's real budget must be **measured**, not inferred from a 39-bit address space. NX precedent: a title-override port reports roughly 3 GB of heap under a 4 GB system [reported]; on OZ the target is a measured application-class budget, not all 12 GB (see [CPU and memory](../hardware/cpu-and-memory.md)).
+- Entry privileges differ between contexts, and the same holds for chains: what a substitution can do depends on which process it runs in. A PS4 example is `sys_netcontrol`, reachable only from processes with the right syscall access — a working game-save entry did not automatically include it.
+
+### Stage 3: a homebrew ABI and libraries
+
+This is [Path B1 Gate 5](#path-b1-investigate-an-nx-like-application-takeover). Once a repeatable application process exists, the work is definitional: executable format and relocation, imports, startup arguments, memory ownership, service and GPU resource ownership, error reporting, exit. NX `.nro` and `libnx` compatibility is a later porting task, not a property of the file extension (see **[NRO](../glossary.md#nro)**).
+
+Two OZ data points already exist:
+
+- [Reported] The saved Eglantine-related Eden experiment recorded four native OZ executables with a 39-bit address-space type, core mask `0x3f` and priorities 28–59, and an ACID with a ~0x300-byte signature area. Small sample, emulator context; not a policy conclusion or a hardware result.
+- [Reported] [libnx-ounce](https://github.com/alula/libnx-ounce) ports the NX `libnx` API toward OZ, and [Ozone](https://github.com/alula/Ozone) ports selected Atmosphère components; Ozone's README states it is not full Switch 2 custom firmware and very likely never will be. See [NX comparison](../engineering/nx-comparison.md).
+
+**Blocker:** engineering volume, plus the rule that every ABI assumption — relocations, thread-local storage, exception handling, heap ownership — needs a hardware test before it counts as supported.
+
+### Stage 4: subsystem bring-up, especially graphics
+
+[Reported] The saved Eglantine-related notes are the best available map of what a Switch 2 title touches on its way to drawing: they record on the order of 140 distinct boot blockers in an emulator context, before rendering work even began. A selection, restated as the concrete questions an OZ homebrew runtime would have to answer on hardware:
+
+| Surface | Question, grounded in the notes |
+| ------- | ------------------------------- |
+| Service surface | Which of `gsv`, `gpu` and `vi2` are needed, and which sessions are exclusive? One recorded title opens the video decoder through gsv 906 with a library-version parameter rather than the older 902 interface. |
+| Synchronization | What are the exact syncpoint event semantics? In one recorded case a cancel command had to always signal its event and clear it first, or a reused slot looked pre-signalled. |
+| GPU memory | How are mapping kinds set for compressible pools? One texture landed at GPU address 0 because the mapping-modify call was refused: the allocation's characteristics flags lacked one support bit. |
+| CPU-visible GPU output | Compute-shader results the GPU writes were invisible to the CPU until the buffer was downloaded or a read trap re-enabled the page. How does a real OZ runtime expose this? |
+| Named unknowns | The notes' own next steps: syncpoint page layout, the semaphore mirror page, gsv 214 (GPU-only memory), vi2 present-buffer availability, gsv 1510 formats, svcGetInfo 29–33. |
+
+These runs used automatic success stubs and deliberately approximate behavior; emulator evidence is preparation, not hardware truth (see [differential research](../engineering/research-questions.md#9-which-emulator-assumptions-match-hardware)). Do not attribute the local experiment's changes to upstream Eglantine, whose public notes the wiki cites on [graphics and system services](../software/services.md). The NX lesson that maps directly is `nvhax`: when a driver was ported out of the kernel into a separate **[IPC](../../glossary.md#ipc)** process, every pointer-bearing operation became a trust-boundary question. The OZ analog is the gsv/GPU command surface: for each operation, who supplies the pointers, who owns buffer lifetime, and what happens on cancel, reconnect and destruction.
+
+**Blockers:** exclusive graphics sessions; mapping kinds and compressible pools; syncpoint and event semantics; command-processor macro handling; and the absence of any public NVN2 homebrew graphics library. [OZ graphics services](../software/services.md) and [GPU](../hardware/gpu.md) hold the underlying facts.
+
+### Stage 5: persistence, the unsolved core
+
+Everything above lives in a held session: it dies at reboot. Three historical reference points bound the problem differently:
+
+- **PS4 kernel chains** patched the running kernel in memory; a reboot restored stock enforcement, and every jailbreak generation was re-run per boot. Useful, never persistent.
+- **NX software-only custom firmware** (Nereba, Caffeine) reached a custom-firmware (**[CFW](../../glossary.md#cfw)**) boot through the wake-up path on early firmware, and had to be re-triggered after every full power cycle. They were not cold-boot compromises.
+- **NX Atmosphère** injects Fusée hardware-side, over USB recovery mode, every boot. That per-boot injection is exactly the capability OZ has shown neither a software nor a hardware equivalent of.
+
+For OZ, no source reviewed documents any boot-time code path with attacker-influenceable content at the required privilege: not the wake-up path, not module update or installation, not title selection, not the [compatibility-mode](../software/compatibility.md) module loader. Each is a hypothesis, and each would need three separate demonstrations: the path executes early; its content or parameters are influenceable; and the required privileges follow. One cautionary precedent: NX firmware 8.1.0 added module version checks because filesystem-privileged attackers could otherwise restore old, vulnerable modules — patching a component is incomplete if the platform cannot prevent restoring the old one. Whether OZ has equivalent enforcement is unknown.
+
+**Realistic near-term shape** [hypothesis]: a per-boot re-run model — a game save or game entry re-triggers the chain after every restart, the way PS4 chains and early NX software CFW were used. That is legitimate research output, but it is not Atmosphère and should be described as exactly that.
+
+### Stage 6: kernel and secure monitor
+
+The last two levels are distinct capabilities from everything above and are not publicly established on OZ. NX precedents show how small primitives became kernel power: on 1.0.0, kernel data structures that the GPU could reach (the [handle](../../glossary.md#handle) table's free list) were turned into kernel read/write and then execution; gaps in the GPU memory carveouts made privileged memory device-visible. OZ changes the calculus in the opposite direction: pointer authentication on the A78C cores, control-flow integrity, execute-only memory and memory encryption are described on the [OZ security model](../software/security.md) page — mitigations aimed precisely at the corruption-to-execution step — and the kernel's actual memory-protection posture is unknown.
+
+Two distinctions from the PS4 record apply directly to any OZ kernel research:
+
+- **Patch versus reach.** Sony repeatedly removed one exploitation technique without repairing the underlying defect (BPF: write operations disabled first, driver access restricted later, the double-free surviving both), and a numeric check once left a related overflow alive (exFAT). Applied to OZ: SwitchBrew describes the 23.5.0 `fs` fix as a changed allocation size for the affected path. Whether that is a root-cause repair or a reach restriction, and which neighboring contracts still assume the old arithmetic, is exactly the [patch and neighboring contracts](#research-leads-where-to-look-next) research lead.
+- **Object lifetime is the recurring class.** Use-after-free, double-free, double release of a reference, races during replacement and cancellation: BPF, IPv6, Lapse and Netctrl on PS4; driver and service bugs on NX. The OZ audit targets have the same shape — exclusive sessions whose holder dies, asynchronous operations, GPU buffer and syncpoint ownership, loader/filesystem hand-offs.
+
+### What the earlier consoles teach, as OZ audit questions
+
+| Failure class | Historical case | OZ audit question |
+| ------------- | ---------------- | ------------------ |
+| Uninitialized or default identity | NX `smhax`: identity zero treated as privileged | How does each OZ service bind caller identity, and are any checks order-dependent? |
+| Exclusive session without ownership checks | NX `expLDR`: `fsp-ldr` taken over after its holder crashed | Which OZ services are single-session, and what happens when the holder dies? |
+| Cross-process pointer contract | NX `nvhax`: driver ported out of the kernel with pointer operations intact | Which gsv/GPU/driver operations take raw pointers instead of IPC buffers? |
+| Loader and filesystem trust disagreement | NX `nspwn` and ROhan; PS4 BD-JB path confusion; the demonstrated ns2jb loader/fs boundary | What does OZ's loader assume `fs` has verified, and can a path or format change that assumption? |
+| One component trusting another's shared state | PS4 mast1c0re: the PS2 emulator's compiler trusted shared memory | Which OZ components read state that a lower-privilege process can write? |
+| Asynchronous and reference-counted lifetime | PS4 Lapse, Netctrl and BPF: cancellation and replacement races | Cancellation, close and reconnect paths of every reachable OZ service |
+| Privileged compatibility software | PS4 PS2 emulator and PlayStation Vue: old code in privileged positions | What NX-era code runs with system privileges in [compatibility mode](../software/compatibility.md), and what does it trust? |
+
+The last row converts [Path D](#path-d-compare-compatibility-behavior) from a behavior-comparison exercise into a security-relevant surface: compatibility modules are, by design, older Horizon code running in new, privileged positions — the same structural situation that produced mast1c0re and Vue After Free on PS4.
+
+[Hypothesis] The honest summary of the whole roadmap: stages 0–1 are measurement work on a demonstrated result; stage 2 is a single well-defined experiment (Path B1); stages 3–4 are large engineering efforts that pay off only after stage 2; stage 5 is the actual gap between "useful homebrew sessions" and "something like Atmosphère"; and stage 6 is beyond the current public record. A researcher who completes only stages 0–1, or who turns a game entry into a dependable per-boot re-run, has produced real results — and naming the stage a claim belongs to is the discipline that keeps such results comparable.
+
 ## Path C: investigate a new service boundary
 
 [Hypothesis] The strongest software research direction suggested by the sources is a repeatable game entry combined with a *different* reachable system-service vulnerability. The known 23.0.1 chain proves that one such composition existed; it does not establish that another is present on 23.5.0 or any other firmware.
@@ -156,6 +274,8 @@ These are hypotheses and research priorities, not claims of new or untried vulne
 | Object identity across components | [Reverse-engineered] The ns2jb author describes a loader/filesystem trust boundary after `fs` compromise. Trace who supplies a researcher's own test object's identity, permissions and content through each supported operation. | A rename or different result is not proof of an authorization bypass; a test requiring an already-privileged `fs` session is not an unprivileged entry. |
 | Asynchronous ownership | [Hypothesis] For a documented operation reachable from the chosen host, compare completion, permitted cancellation and clean close; log event order and buffer ownership. | A timeout or delayed event may be expected. A usable escalation requires a separately demonstrated defect, control and privilege. |
 | Independently reachable input | [Documented] Historical PS4 [PPPwn](https://github.com/TheOfficialFloW/PPPwn) and NX wireless research illustrate different input boundaries. Inventory only interfaces actually present and reachable on the researcher's OZ device; begin with a normal exchange and documented controls. | The PS4 protocol and vulnerability are not evidence of an OZ equivalent. An accessible parser is not an exploit or homebrew loader. |
+| Module version enforcement | [Reverse-engineered] NX added metadata-based module version checks in 8.1.0 after researchers showed that filesystem-privileged attackers could restore old, vulnerable modules. Check whether OZ enforces module versions and what a privileged session can observe about them. | No OZ result is established; enforcement and visibility are unknown. |
+| Privileged compatibility code | [Documented] SwitchBrew describes Switch 1 compatibility modules running on Switch 2. With valid read-only controls, inventory what they trust, which services they hold and what an entry could observe. | Old privileged code is a structural risk, not a demonstrated flaw; no OZ vulnerability is established. |
 
 The same host can be useful as a game-scoped development environment even if no escalation is found. A reusable capability probe, a minimal reproducer and negative results are valuable outcomes in their own right. [Hypothesis] For an NX-like environment, the application-slot experiment in [Path B1](#path-b1-investigate-an-nx-like-application-takeover) is the most direct next test on a supported ns2jb session.
 
@@ -182,7 +302,7 @@ No such harness is provided or verified by Coffeepot. A host-PC preview, emulato
 
 Firmware, game versions and launcher projects change. An update may remove an entry or escalation; do not change a working research console's firmware just to compare versions. Exploit attempts can crash the console, and a failed cleanup or modified save can leave data in an unexpected state. Follow the original project's backup and recovery instructions and use disposable test data.
 
-Do not infer that an application-process entry grants kernel privileges, that a system-process session gives boot control, or that any of these methods persists after a restart. Report unexpected security findings responsibly and exclude personal data, keys and proprietary content from published logs.
+Do not infer that an application-process entry grants kernel privileges, that a system-process session gives boot control, or that any of these methods persists after a restart. The [staged roadmap](#from-ns2jb-to-an-atmosphere-like-environment-the-staged-roadmap) is a decomposition of a hypothesis, not a plan with known feasibility: do not cite any stage as demonstrated that is not, and remember that the demonstrated chain is tethered and firmware-specific. Report unexpected security findings responsibly and exclude personal data, keys and proprietary content from published logs.
 
 ## Sources
 
@@ -198,4 +318,13 @@ Do not infer that an application-process entry grants kernel privileges, that a 
 - [HBLauncher](https://github.com/ravensclawx/HBLauncher) — native launcher and project-specific application examples.
 - [IZCIVSwitch disclaimer](https://github.com/byizmysh/IZCIVSwitch/blob/main/DISCLAIMER.md) — project-described Civ7 entry and reuse of the known filesystem stage.
 - [The Switch: a memoir](https://hexkyz.blogspot.com/2018/12/the-switch-memoir.html) — historical NX driver process and pointer-boundary research.
+- [SciresM — kernel exploitation write-up](https://gist.github.com/SciresM/425aa51f34f2dec68c97848e45dd17d9) — historical NX kernel primitive chain, used for the level-6 comparison.
+- [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) — NX custom firmware components (Fusée, Exosphère, Stratosphère, Troposphère) used to decompose the roadmap.
+- [Ozone](https://github.com/alula/Ozone) — Atmosphère component porting attempt and its stated limits.
+- [libnx-ounce](https://github.com/alula/libnx-ounce) — libnx port toward OZ, referenced by the NX comparison.
+- [Nereba](https://github.com/pixel-stuck/nereba) and [Caffeine](https://github.com/liuervehc/caffeine) — historical software-only NX custom-firmware boots re-triggered after cold boot.
+- [SwitchBrew 8.1.0](https://switchbrew.org/wiki/8.1.0) — module version enforcement added after selective downgrading.
+- [CTurt — mast1c0re, part 2](https://cturt.github.io/mast1c0re-2.html) — PS4 emulator compiler shared-state trust failure.
+- [SpecterDev — PS4 5.05 BPF write-up](https://specterdev.ca/2018/ps4-505-kern-exploit-writeup/) — patch-versus-reach and object-lifetime case history.
+- [PS4 vulnerability registry](https://www.psdevwiki.com/ps4/Vulnerabilities) — patch-versus-reach and object-lifetime case history used for comparison.
 - [PPPwn](https://github.com/TheOfficialFloW/PPPwn) — historical PS4 network entry methodology, not an OZ vulnerability.
