@@ -34,6 +34,7 @@ CONSOLE_DIRS = {"ctr", "nx", "oz"}
 # (regex, why it is stale). Matched case-insensitively against each line outside code blocks.
 STALE_PHRASES = [
     (r"contain no measurements made for this wiki", "the benchmark suite has Old 3DS and New 3DS results"),
+    (r"not yet contain physical-console measurements", "the benchmark suite has run on Old 3DS and New 2DS XL hardware"),
     (r"(benchmarks?|programs?)[^.\n]{0,80}\bhave not yet been run on hardware", "the benchmarks have been run on hardware"),
     (r"no results yet from the benchmark suite", "the benchmark suite has results"),
     (r"\bno result exists\b", "benchmark results exist; name the experiment that has none instead"),
@@ -46,6 +47,7 @@ STALE_PHRASES = [
     (r"compile-check program", "the program is now examples/api-check, and only checks signatures"),
     (r"crash-safe sequence from", "the save design is now two checksummed slots; see storage-and-saves.md"),
     (r"(membench|flushbench|drawbench|icachebench)[^.\n]{0,100}\b(not run on hardware|no results recorded)", "these have Old 3DS and New 3DS results"),
+    (r"first build only", "icachebench has since run with the corrected control in suite sessions; see the Verification status table"),
     (r"wiki has run no benchmarks", "the benchmark programs and PICA Lab have Old 3DS results"),
     # Inline code is stripped before matching, so these patterns use the prose around it.
     (r"nothing on this page is \W{0,4}(\[measured\])?\W{0,4} ?by the wiki itself", "the page links measured results from the wiki's benchmarks"),

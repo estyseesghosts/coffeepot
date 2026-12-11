@@ -1,6 +1,6 @@
 # NFC and infrared (amiibo, the NFC accessory and the IR transceiver)
 
-Two short-range radios sit outside normal Wi-Fi: **NFC** (the contactless reader that reads amiibo figures and cards) and **infrared** (a transceiver on the console that talks to accessories and, with a program's own protocol, to other infrared devices). Both are reached through services (`nfc:u`/`nfc:m` and `ir:u`) wrapped by libctru's `nfc` and `ir` modules. This page shows how to open and close each correctly, the tag-state machine that NFC follows, and the places where behaviour differs between an Old 3DS and a New 3DS. The infrared part is short because libctru documents the calls but not the protocol.
+Two short-range radios sit outside normal Wi-Fi: **NFC** (the contactless reader that reads amiibo figures and cards) and **infrared** (a transceiver on the console that talks to accessories and, with a program's own protocol, to other infrared devices). Both are reached through services (`nfc:m`/`nfc:u` and `ir:u`) wrapped by libctru's `nfc` and `ir` modules. This page shows how to open and close each correctly, the tag-state machine that NFC follows, and the places where behaviour differs between an Old 3DS and a New 3DS. The infrared part is short because libctru documents the calls but not the protocol.
 
 NFC is **built into a New 3DS**; an **Old 3DS** has no NFC reader of its own and needs the separate NFC Reader/Writer accessory (libctru contains an "Old3DS NFC adapter" path). The infrared transceiver exists on every model. The C-Stick/ZL/ZR service `ir:rst` is a different service and is on [input and sensors](input-and-sensors.md).
 
@@ -116,7 +116,7 @@ Expected: on a New 3DS, scanning starts immediately and the UID appears when a t
 `iruInit(sharedmem, size)` opens `ir:u`, runs `IRU_Initialize`, and creates a shared-memory block over **your page-aligned buffer, which must already be mapped**; `iruExit()` runs `IRU_Shutdown` and closes both handles. Reference counted. Then:
 
 - `iruSendData(buf, size, wait)` / `iruRecvData(buf, size, flag, &count, wait)` start a transfer and optionally wait for completion (`IRU_WaitSendTransfer`, `IRU_WaitRecvTransfer`); `wait = true` blocks until it finishes, with no timeout parameter, so use `wait = false` plus the events from `IRU_GetSendFinishedEvent` / `IRU_GetRecvFinishedEvent` and wait on those with a timeout.
-- `IRU_SetBitRate(value)` / `IRU_GetBitRate(&value)` and `IRU_SetIRLEDState(value)` / `IRU_GetIRLEDRecvState(&value)` configure the link. The meaning of the numeric values, the `flag` of `iruRecvData` and the shared-memory contents are not documented in libctru (> Unknown: see the 3dbrew IR services page).
+- `IRU_SetBitRate(value)` / `IRU_GetBitRate(&value)` and `IRU_SetIRLEDState(value)` / `IRU_GetIRLEDRecvState(&value)` configure the link. The meaning of the numeric values, the `flag` of `iruRecvData` and the shared-memory contents are not documented in libctru (> Unknown: unverified; the 3dbrew IR Services page was not read for this page). Protocol details beyond the libctru headers are likewise unverified here.
 
 ```c
 #include <3ds.h>
@@ -201,4 +201,3 @@ This only opens the session, reads the bit rate and closes it. It checks the lif
 - [libctru `nfc.h`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/include/3ds/services/nfc.h) and [`nfc.c`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/source/services/nfc.c) — states, errors, init loop, Old 3DS adapter path.
 - [libctru `ir.h`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/include/3ds/services/ir.h) and [`ir.c`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/source/services/ir.c) — IR session and shared memory.
 - [3ds-examples `nfc/`](https://github.com/devkitPro/3ds-examples/tree/be2001fee08cf8ec7d3366e095e83f6f75da8942/nfc) — scan, load, read/write app data flow.
-- [3dbrew: NFC Services](https://www.3dbrew.org/wiki/NFC_Services), [Amiibo](https://www.3dbrew.org/wiki/Amiibo) and [IR Services](https://www.3dbrew.org/wiki/IR_Services) — referenced by the headers for the protocol details; not re-read for this page.

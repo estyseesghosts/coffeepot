@@ -100,7 +100,7 @@ ARM11 user mapping: `physical = virtual - 0x1EC00000 + 0x10100000` (kernel mappi
 | `0x10201000` | FCRAM configuration | A11 | Yes | TwlBg, Kernel11 (dead code) | |
 | `0x10202000` | LCD | A11 | Yes | TwlBg, Kernel11, GSP services | |
 | `0x10203000` | DSP | A11 | Yes | DSP services | "See the DSi XpertTeak section in no$gba help" |
-| `0x10204000` | ? | A11 | No | ? | |
+| `0x10204000` | ? | A11 | No | ? | identity unknown in 3dbrew |
 | `0x10206000` | CDMA | A11 | No | NewKernel11 | DMA-330 r1p2, eight channels; the DMA engine the New 3DS ARM11 kernel actually uses |
 | `0x10207000` | MVD | A11 | No | MVD services | "New 3DS only?" |
 | `0x1020F000` | AXI | A11 | Yes | TwlBg, GSP services | CoreLink NIC-301 r1p2 |
@@ -113,7 +113,7 @@ Rows marked `No` are not on the Old 3DS: the MVD windows at `0x10130000`, `0x101
 
 > **New 3DS:** the MVD exists only on the New 3DS; the Old 3DS has no such block.
 
-The decoder block **MVD** performs H.264 and MJPEG decoding and YUV→RGB conversion, with its own DMA. 3dbrew's IO Registers page lists MVD register windows at `0x10130000`, `0x10131000`, `0x10132000` and `0x10207000`; its availability column marks all but `0x10132000` as absent on the Old 3DS (see the conflict below). Per Copetti it is used only by the web browser for accelerated video.
+The decoder block **MVD** performs H.264 and MJPEG decoding and YUV→RGB conversion, with its own DMA. 3dbrew's IO Registers page lists MVD register windows at `0x10130000`, `0x10131000`, `0x10132000` and `0x10207000`; its availability column marks all but `0x10132000` as absent on the Old 3DS (see the conflict below). Per Copetti, the Web Browser on the New 3DS seems to be its only consumer, for accelerated video playback.
 
 > Conflict: MVD register windows. 3dbrew's IO Registers table marks `0x10130000` and `0x10131000` as absent on the Old 3DS ("No" in its `Old3DS` column), but marks `0x10132000` as present ("Yes"), while describing `0x10207000` as "New 3DS only?". Copetti describes the MVD only as a New 3DS block. This page follows Copetti and the "No" rows for "New 3DS only" and treats `0x10132000` as unclear (the "Yes" may be an error on 3dbrew). Unresolved: a read of those windows on an Old 3DS and a New 3DS would settle it.
 
@@ -129,7 +129,7 @@ The Wi-Fi module is an Atheros AR6014 (Old 3DS; the Foxconn J27H023.01 and AR601
 
 ### NAND and SD controllers
 
-3dbrew has NAND pinout photographs for the normal, XL, 2DS, New 3DS and New 3DS XL boards. Dumping the NAND over those pins "has been successful, but the image is encrypted" (see [NAND filesystem](../software/nand-filesystem.md)). The internal SDIO controller accepts SD cards up to 2.199 TB (32-bit sector number); Nintendo recommends cards up to 32 GB, and a 2 TB card has been tested. Larger cards lengthen boot time (measured numbers on [models](models.md#capacity-notes)). Format cards as FAT32 with a 64 KB unit for the best compatibility.
+3dbrew has NAND pinout photographs for the normal, XL, 2DS, New 3DS and New 3DS XL boards. Dumping the NAND over those pins "has been successful, but the image is encrypted" (see [NAND filesystem](../software/nand-filesystem.md)). The internal SDIO controller accepts SD cards up to 2.199 TB (32-bit sector number); Nintendo recommends cards up to 32 GB, and a 2 TB card has been tested [reported: 3dbrew Hardware]. Larger cards lengthen boot time [reported: 3dbrew Hardware] ([models](models.md#capacity-notes)). Format cards as FAT32 with a 64 KB unit for the best compatibility.
 
 ### Board test points
 

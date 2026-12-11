@@ -156,11 +156,11 @@ Set/way operand format: bits 31:30 = way, set number starts at bit 5 (`S+2:5`) w
 | `010` | 0 | 0 | Non-shared device |
 | `1BB` | A | A | Normal cached: BB = outer policy, AA = inner policy (`00` non-cacheable, `01` write-back write-allocate, `10` write-through, `11` write-back no-allocate) |
 
-  Other combinations are reserved. For Normal memory the page's **S** bit selects shared/non-shared. **Coherency across cores is guaranteed only when the page is write-back write-allocate, marked shared, and the core is in SMP mode**; a shared cacheable page that does not meet all three is treated as non-cacheable (§5.2.5). Mapping the same physical memory with two different types gives unpredictable behaviour (§5.7).
+  Other combinations are reserved. For Normal memory the page's **S** bit selects shared/non-shared. **Coherency across cores is guaranteed only when the page is write-back write-allocate, marked shared, the core is in SMP (coherent) mode, and the SCU is enabled**; a shared cacheable page that does not meet all four conditions is treated as non-cacheable (§5.2.5). Mapping the same physical memory with two different types gives unpredictable behaviour (§5.7).
 - **TEX remap.** With control bit 28 set, TEX[0], C and B index the primary and normal memory region remap registers (`c10,c2,0/1`, PRRR/NMRR), freeing TEX[2:1] for software (§5.6.3).
 - **Faults.** Fault status encodings (data and instruction, in c5): alignment `00001`, instruction cache maintenance fault `00100`, translation (section `00101`, page `00111`), access bit (section `00011`, page `00110`), domain (section `01001`, page `01011`), permission (section `01101`, page `01111`), precise external abort `01000`, imprecise external abort `10110`, debug event `00010`, external abort on translation first/second level `01100`/`01110`. The fault address register (c6) is set only for precise data faults; instruction faults must be located from the saved `r14` (§5.10).
 - **Translation lookup helper.** Writing a virtual address to `c7,c8,{0..3}` translates it with privileged/user read/write permission checks; the physical address (or the fault status, with bit 0 set) is read back from `c7,c4,0` (§3.4.19). The result also reports the memory type and inner/outer cache attributes.
-- **TLB maintenance** (c8, §3.4.20): invalidate whole TLB, by address, by ASID or address-only, for instruction, data or unified TLB. **Lockdown** (c10 `c0,0`): bit 0 P and bits 28:26 victim select which of the 8 lockable entries a table walk fills. A TLB debug control register in c15 can turn off main-TLB loading for debugging.
+- **TLB maintenance** (c8, §3.4.20): invalidate all unlocked TLB entries, a single entry by address with ASID match, entries on ASID match, or a single entry by address only, for instruction, data or unified TLB. **Lockdown** (c10 `c0,0`): bit 0 P and bits 28:26 victim select which of the 8 lockable entries a table walk fills. A TLB debug control register in c15 can turn off main-TLB loading for debugging.
 
 ### Unaligned access
 
@@ -182,10 +182,10 @@ Three layers, enabled by control bit Z and individually by the auxiliary control
 | Predictor | Detail |
 | --------- | ------ |
 | Dynamic: branch target address cache (BTAC) | 128 entries, direct-mapped, virtually addressed, 2-bit saturating history (strong/weak taken/not taken). Hits predict with zero-cycle delay. Both taken and not-taken branches are allocated. Flush it when mappings change |
-| Static | Forward conditional branches predicted not taken, backward taken; the manual says about 65% of branches are fully covered |
+| Static | Forward conditional branches predicted not taken, backward taken; the manual says about 65% of branches are preceded by enough non-branch cycles to be completely predicted |
 | Return stack | 3 entries. Pushes on `BL`/`BLX label`/`BLX reg` (the register form is not otherwise predicted). Pops for `BX r14`, `LDM sp!,{...,pc}`, `LDR pc,[sp...]`. Only unconditional returns; an empty stack gives no prediction |
 
-An untaken branch costs 1 cycle and a taken one three or more without prediction (§6.2). Branch folding happens before the instruction-cache lookup (§7.3). Performance event 0x09 counts folded instructions.
+The manual gives the no-prefetch-unit baseline as 1 cycle for an untaken branch and three or more for a taken one (§6.2). Branch folding happens before the instruction-cache lookup (§7.3). Performance event 0x09 counts folded instructions.
 
 ### Snoop Control Unit (SCU)
 
@@ -209,7 +209,7 @@ SCU event numbers (Table 9-9): `1`-`4` core 0 to 3 line fill missed all other co
 
 ### Interrupt distributor (private memory region `0x1000-0x1FFF`)
 
-Interrupt IDs (§10.3): `0-15` software-generated, private to each core; `16-28` not described in the sources used here; `29` private timer; `30` private watchdog; `31` legacy interrupt pin of the core; `32` and up: hardware interrupt lines (up to 224), each programmed as level-high or rising-edge. Priority is 4 bits, **0 is highest, 15 lowest**; equal priorities are broken by lowest ID. Spurious interrupt ID is 1023. The distributor clock is half the CPU clock, so external interrupt pulses must be at least two CPU cycles wide.
+Interrupt IDs (§10.3): `0-15` software-generated, private to each core; `16-28` unallocated in the manual's source-type list (§10.3); `29` private timer; `30` private watchdog; `31` legacy interrupt pin of the core; `32` and up: hardware interrupt lines (up to 224), each programmed as level-high or rising-edge. Priority is 4 bits, **0 is highest, 15 lowest**; equal priorities are broken by lowest ID. Spurious interrupt ID is 1023. The distributor clock is half the CPU clock, so external interrupt pulses must be at least two CPU cycles wide.
 
 > Unknown: which 3DS hardware block is wired to which interrupt ID is not covered by the sources used here.
 
@@ -261,7 +261,7 @@ Interval = (prescaler + 1) x (load + 1) x 2 / CPU clock frequency (§10.7.1). In
 
 > Conflict: DDI0360E Table 3-40 labels bits 27:20 "EvtCount1" as selecting Count Register 0 and bits 19:12 "EvtCount0" as selecting Count Register 1, which reads like a swapped label (the field names suggest 27:20 belongs to PMN1). This page records the fields as the manual labels them and does not decide; libctru's `svcControlPerformanceCounter` hides the register layout ([CPU optimisation](../engineering/cpu-optimization.md#technical-details)). Unresolved: a run that sets distinct events in both fields would settle it.
 
-Events (Table 3-41; the Event-number column of the PDF text is separated from the definitions, so the pairing below follows the manual's order and is consistent with libctru's `PERFCOUNTEREVT_CORE_*` list):
+Events (Table 3-41; the numbering below matches Table 3-41 and libctru's `PERFCOUNTEREVT_CORE_*` list):
 
 | Event | Counts |
 | ----- | ------ |
@@ -302,18 +302,19 @@ The VFP11 in the MPCore is the fourth version of the design (FPSID part number `
 | Instruction class | Single: throughput / latency (cycles) | Double |
 | ----------------- | ------------------------------------- | ------ |
 | `FABS`, `FNEG`, `FCPY`, `FCVT` | 1 / 4 | 1 / 4 |
-| `FCMP*` | 1 / 4 | not reliably legible |
-| integer conversions (`FSITO`, `FTOSI`, ...) | 1 / 8 | not reliably legible |
-| `FADD`, `FSUB` | 1 / 8 | not reliably legible |
-| `FMUL`, `FNMUL`, `FMAC` family | 1 / 8 | throughput 2 |
+| `FCMP*` | 1 / 4 | 1 / 4 |
+| integer conversions (`FSITO`, `FTOSI`, ...) | 1 / 8 | 1 / 8 |
+| `FADD`, `FSUB` | 1 / 8 | 1 / 8 |
+| `FMUL`, `FNMUL`, `FMAC` family | 1 / 8 | 2 / 9 |
 | `FDIV`, `FSQRT` | 15 / 19 | 29 / 33 |
-| `FLD`, `FST` | 1 / 4 | 1 / 4 |
+| `FLD` | 1 / 4 | 1 / 4 |
+| `FST` | 1 / system-dependent | 1 / system-dependent |
 | `FMRS`, `FMSTAT` (to ARM) | 1 / 2 | n/a |
 | `FMSR`, `FMXR` (from ARM) | 1 / 4 | n/a |
 
-  The double-precision column of the PDF text extract is partly scrambled, so only legible values are given. Moves to and from control registers (`FMXR`, `FMRX`) are serializing.
+  Load and store counts assume cached data and write-buffer availability; otherwise they depend on the memory system (Table 19-16, note a). Moves to and from control registers (`FMXR`, `FMRX`) are serializing.
 - **FPSCR** (`FMRX/FMXR`, §18.4.2): bits 31:28 N, Z, C, V compare flags; bit 25 **DN** default-NaN mode; bit 24 **FZ** flush-to-zero; bits 23:22 rounding (`00` nearest, `01` +infinity, `10` -infinity, `11` toward zero); bits 21:20 **STRIDE**; bits 18:16 **LEN** (vector length minus one); exception enables bits 15 IDE, 12 IXE, 11 UFE, 10 OFE, 9 DZE, 8 IOE; cumulative flags bits 7 IDC, 4 IXC, 3 UFC, 2 OFC, 1 DZC, 0 IOC. Reserved bits must be preserved (read-modify-write).
-- **Short vectors** (VFPv2): LEN and STRIDE make one instruction operate on up to 8 single or 4 double values, serially. Some LEN/STRIDE combinations reuse a register and are unpredictable; for doubles, only lengths up to 4 with stride 1 or 2 where no register repeats are safe (Table 18-7). The manual advises avoiding short-vector divides and square roots because they block the other pipelines.
+- **Short vectors** (VFPv2): LEN and STRIDE make one instruction operate on up to 8 single or 4 double values, serially. Some LEN/STRIDE combinations reuse a register and are unpredictable; for doubles, lengths 3 and 4 at stride 2, and lengths 5 to 8 at either stride, are unpredictable (Table 18-7). The manual advises avoiding short-vector divides and square roots because they block the other pipelines.
 - **Modes** (§16.5): *full-compliance* uses software support code for subnormals, NaNs, possible underflow, and any enabled exception; *flush-to-zero* (FZ) treats subnormal inputs and tiny results as zero; *default NaN* (DN); **RunFast** = FZ + DN + all exception enables cleared. In RunFast every operation completes in hardware with fixed timing, no user traps, and the cumulative flags still follow IEEE 754.
 - **Exceptions.** Other than inexact (precise), exceptions are imprecise: the VFP refuses a *later* instruction, which "bounces" as an Undefined Instruction exception into support code that reads `FPEXC` (bit 31 EX, bit 30 EN enable, bit 28 FP2V, bits 10:8 VECITR) and `FPINST`/`FPINST2` (§20). Clear EX immediately or the handler loops. Context switches must save `FPEXC`, and `FPINST`/`FPINST2` when EX is set. libctru runs threads in default-NaN plus flush-to-zero mode with exceptions disabled, so bounces do not occur (see [CPU optimisation](../engineering/cpu-optimization.md#floating-point-and-fixed-point)).
 - **Branching on a float compare:** `FCMP` then `FMSTAT` copies flags to the ARM condition codes. For simple tests against zero or a constant, `FMRS` into an integer register plus `CMP`/`CMN` can be faster than `FCMP`+`FMSTAT` (§16.8).
@@ -329,7 +330,7 @@ User-mode homebrew can issue the barrier and prefetch-flush operations but not t
 ## Open questions
 
 - The 3DS-specific settings: cache sizes (read the Cache Type register), interrupt line count and wiring, master port arrangement, power modes used, unaligned-access setting. A privileged read of CP15 c0 and the SCU configuration register on an Old 3DS and a New 3DS would answer most of them.
-- Interrupt IDs 16 to 28 are not described in the manual pages used here.
+- Interrupt IDs 16 to 28 have no allocation in DDI0360E §10.3's source-type list, which allocates 0–15, 29, 30, 31 and 32 and up; whether the 3DS wires anything there is not in the sources used here.
 - Whether the PMNC event-select field labels are swapped (see the conflict above).
 
 ## Sources

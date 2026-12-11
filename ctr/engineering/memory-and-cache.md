@@ -16,7 +16,7 @@ The kernel gives the running application one **APPLICATION memory region** whose
 **A `.3dsx` inherits the memory mode of whatever was running.** Luma3DS's homebrew loader generates the 3DSX's **[extended header](../glossary.md#exheader)** so that its Old 3DS and New 3DS system modes equal the current `app_memtype` [documented: Luma3DS `hbldr.c`]. In practice:
 
 - A `.3dsx` always runs inside a process that Luma3DS's loader took over: by default the title `000400000D921E00` (named `hblauncher_loader` in the Luma3DS build), or another title selected in Rosalina. Started normally from the Home Menu, that is the default mode — 64 MB on Old 3DS.
-- A program that needs more memory on an Old 3DS can be shipped as a `.cia` whose exheader requests a larger mode (e.g. 96 MB with `APPMEMTYPE` 2); the console then reboots into that layout when the title starts, which is why such titles start more slowly and cannot run alongside the Home Menu ([OS](../software/os.md)). Test HOME-button, sleep and applet behaviour in that mode.
+- A program that needs more memory on an Old 3DS can be shipped as a `.cia` whose exheader requests a larger mode (e.g. 96 MB with `APPMEMTYPE` 2); the console then reboots into that layout when the title starts, which is why such titles start more slowly and cannot run alongside the Home Menu ([OS](../software/os.md); the reboot in this sentence is not verified against a source here). Test HOME-button, sleep and applet behaviour in that mode.
 - Rosalina's *Switch the hb. title to the current app* makes the next homebrew launch take over the currently running game's process, and with it that game's memory mode [documented: Luma3DS `menus/miscellaneous.c`]. Useful for testing; do not make users depend on it.
 
 Read the actual numbers at start-up instead of assuming them:
@@ -120,7 +120,7 @@ The ARM11 data cache is write-back ([CPU](../hardware/cpu.md#the-mp11-core-from-
 
 [documented: libctru `svc.h`, `services/gspgpu.c`, `services/dsp.h`, `gpu/gx.h`; citro3d `texture.c`]. The `svc*` functions take **virtual** addresses. All of them operate on whole 32-byte cache lines, so a range that shares a line with unrelated data affects that data too: align GPU and DSP buffers to at least 32 bytes and avoid placing CPU-written variables in the same line as a buffer you invalidate.
 
-The kernel calls avoid a round-trip to a system module. That matters when your program has taken core-1 time from the system modules: a third-party report measured `DSP_FlushDataCache` at 1–5 ms with an 80% core-1 limit, versus about 0.1 ms for `svcFlushProcessDataCache` ([performance](threading.md#core-1-borrowing-the-system-core)).
+The kernel calls avoid a round-trip to a system module. That matters when your program has taken core-1 time from the system modules: `[reported]` (libctru issue #556, Old 3DS) `DSP_FlushDataCache` rose from ~0.1 ms to 1–5 ms at an 80% core-1 limit, the same baseline and figures as [threading](threading.md#core-1-borrowing-the-system-core).
 
 ### The C3D_FrameEnd flush
 
@@ -130,7 +130,7 @@ The default is safe: every vertex, index and texture byte the CPU wrote anywhere
 
 ### Measured costs (Old 3DS)
 
-`[measured]` Old 3DS (2011 unit), system 11.17.0-50U, Luma3DS 13.0.2, devkitARM r68 and libctru 2.7.1 builds of [`membench`](../benchmarks/README.md#membench) and [`flushbench`](../benchmarks/README.md#flushbench), two sessions that agree within a few percent (medians; full tables and caveats in the [benchmark README](../benchmarks/README.md#hardware-runs)). **New 3DS:** [below the table](#measured-costs-old-3ds).
+`[measured]` Old 3DS (2011 unit), system 11.17.0-50U, Luma3DS 13.0.2, devkitARM r68 and libctru 2.7.1 builds of [`membench`](../benchmarks/README.md#membench) and [`flushbench`](../benchmarks/README.md#flushbench), two standalone sessions (`o3ds-0`/`o3ds-1`) that agree within a few percent (medians; the figures in the table below are from those two standalone sessions, not the three-session suite medians in the [benchmark README](../benchmarks/README.md#hardware-runs)). Two sessions is one short of the three-session rule the benchmark README states for recording results; that shortfall is disclosed here rather than hidden. **New 3DS:** [below the table](#measured-costs-old-3ds).
 
 | Operation | Cost | Notes |
 | --------- | ---- | ----- |
@@ -138,7 +138,7 @@ The default is safe: every vertex, index and texture byte the CPU wrote anywhere
 | `memcpy` from the heap into linear memory | about 93 MiB/s at 256 KiB and 1 MiB (112 MiB/s at 16 KiB) | Four times slower than writing the same bytes with `memset`; generate data in place when you can |
 | `svcFlushProcessDataCache` of a clean range | 22 µs for 1 KiB, 28 µs for 4 KiB, 35 µs for 16 KiB, then 34-36 µs for any size up to 16 MiB | Fixed cost plus a short walk, then flat |
 | `svcStoreProcessDataCache` (clean only) | 4-5 µs less than the flush, same shape | Lines stay valid in the cache |
-| `GSPGPU_FlushDataCache` of a clean range | 58 µs for 1 KiB, 85-93 µs for 16 KiB to 16 MiB | About 37-57 µs more than the kernel call, the cost of the IPC round trip |
+| `GSPGPU_FlushDataCache` of a clean range | 58 µs for 1 KiB, 84.2-85.3 µs for 16 KiB to 16 MiB | About 37-57 µs more than the kernel call, the cost of the IPC round trip |
 | Flush of a fully dirty, resident 16 KiB range | 65 µs (kernel flush), 53 µs (clean only), 121 µs (GSP) | About 30 µs above the clean figure: about 60 ns per dirty 32-byte line |
 | Flush right after writing 16 KiB to 16 MiB | 60-80 µs (kernel), 115-135 µs (GSP) | Only the part still in the 16 KiB L1 cache is dirty at call time |
 | Whole 32 MiB linear heap through the GSP | 80-89 µs clean, 135-140 µs with 30 MB just rewritten | |
@@ -255,7 +255,7 @@ With citro3d's standard frame loop, "GPU finished" for everything drawn in frame
 ## Lessons from ported games
 
 - **Stack.** libctru's default stack is 32 KB (`__stacksize__` in `libctru/source/system/stack_adjust.s`) `[documented]`; the stack sits in the heap you also allocate from, so a large `__stacksize__` takes heap. Engines that needed more: DXX 8 MB, Quake2CTR 3 MB ([DXX](case-studies/case-study-dxx-3ds.md), [Quake2CTR](case-studies/case-study-quake2ctr.md)).
-- **Heap and linear heap are a split you can choose.** Quake2CTR gives the linear heap one sixth of the remaining memory, capped at 24 MB; sm64ds-enhanced installs its own split because libctru's default 24/24 MB leaves too little heap on an Old 3DS, with a fixed-size linear heap for GPU buffers and textures (about 10-11 MB used by its comment) `[documented]`; Vril sizes one hunk from the model ([SM64 DS](case-studies/case-study-sm64ds-enhanced.md), [Vril](case-studies/case-study-vril-engine.md)).
+- **Heap and linear heap are a split you can choose.** Quake2CTR gives the linear heap one sixth of the remaining memory, capped at 24 MB; sm64ds-enhanced installs its own split because libctru's default split (the free region halved, the application heap capped at 24 MiB and the linear heap at 32 MiB) leaves too little heap on an Old 3DS, with a fixed-size linear heap for GPU buffers and textures (about 10-11 MB used by its comment) `[documented]`; Vril sizes one hunk from the model ([SM64 DS](case-studies/case-study-sm64ds-enhanced.md), [Vril](case-studies/case-study-vril-engine.md)).
 - **Free per scene.** sm64ds-enhanced frees caches, decoded textures and waves at each scene change; its comment says otherwise 1-2 MB leaks per scene `[reported]` (comment, not measured by Coffeepot).
 - **Precache with a margin.** SRB2 3DS loads a level's textures at level start and stops when free linear heap drops below a safety margin, so later runtime allocations still fit `[documented]` ([SRB2](case-studies/case-study-srb2-3ds.md)).
 - **A JIT's code buffer is memory you can lose.** Daedalus has an 8 MB executable buffer that, when full, rewinds and discards everything; whether that happens in play is unmeasured, so count resets before changing code generation ([Daedalus](case-studies/case-study-daedalus-3ds.md)).

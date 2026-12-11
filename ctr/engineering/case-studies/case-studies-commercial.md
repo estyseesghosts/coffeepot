@@ -27,11 +27,11 @@ Several studios that shipped 3DS games have said, in interviews and articles, ho
 
 - Brian Provinciano, Nintendo Life interview, 23 August 2013 (before the 3DS release): the 3DS version needed "a new renderer that used less CPU, and a new shadow renderer which used both less CPU and less RAM". The article does not name a 3DS model. `[reported: Nintendo Life, 23 Aug 2013]`
 - Vblank's post, quoted by Nintendo Everything on 12 February 2015: the update "boasts a brand new renderer", the rendering code "has been completely redone", the old version "would occasionally dip below 60 fps", and the frame rate is now "rock solid, even on the original 3DS systems". It says the update helps both the original and the New 3DS, and runs natively on New 3DS to use the faster CPU. `[reported: Nintendo Everything, 12 Feb 2015]`
-- Nintendo Life, 11 February 2015: "a stable 60 frames per second"; New 3DS gets smoother effects from its faster CPU. `[reported: Nintendo Life, 11 Feb 2015]`
+- Nintendo Life, 11 February 2015: "a stable 60 frames per second"; New 3DS gets smoother effects from its faster CPU. `[reported: Nintendo Life, 11 Feb 2015]` The exact quoted wording is unverified against the fetched article.
 
 **Inferred.** The stated fix is in the renderer's CPU and RAM cost, not in game logic, which fits the advice in [performance](../performance.md) to find the dominant cost first. How much of the gain came from the renderer versus other changes in the patch is not stated. `[hypothesis]`
 
-> Conflict: coffeepot4.md merges two statements into one. The shadow-renderer remark is from the 2013 interview, before release; no fetched article about the 2015 update mentions a shadow renderer. The "60 FPS on all models" wording is a Nintendo Life tag-page summary; Vblank's own post says "rock solid" on the original 3DS and says nothing about a fixed figure for every model. A Nintendo Everything summary line saying the game "will not remain consistent at 60" contradicts its own quoted Vblank post and looks like an error.
+> Clarification: the shadow-renderer remark is from the 2013 interview, before release; no fetched article about the 2015 update mentions a shadow renderer. The "60 FPS on all models" wording is a Nintendo Life tag-page summary; Vblank's own post says "rock solid" on the original 3DS and says nothing about a fixed figure for every model. A Nintendo Everything summary line saying the game "will not remain consistent at 60" contradicts its own quoted Vblank post and looks like an error.
 
 **Verify on hardware.** Swap the renderer behind a fixed game-state replay and measure CPU time per frame and the worst frame, not average FPS, on an Old 3DS ([performance](../performance.md)).
 
@@ -39,9 +39,9 @@ Several studios that shipped 3DS games have said, in interviews and articles, ho
 
 **What was done.** Some backgrounds that could have been 3D scenes were made flat images.
 
-**Stated.** In a Digital Trends retrospective by Tomas Franzese (27 March 2023), Nick Wozniak says the team "had to be very careful about what was being loaded into the 3DS' VRAM", that the 3DS "is not as powerful as some of the other platforms", and that the flatter look of the Iron Whale vault background follows from this. He also says each game pixel mapped to one screen pixel. `[reported: Digital Trends, 27 Mar 2023]`
+**Stated.** In a Digital Trends retrospective by Tomas Franzese (27 March 2023), Nick Wozniak says the team "had to be very careful about what was being loaded into the 3DS' VRAM", that the 3DS "is not as powerful as some of the other platforms", and that the flatter look of the Iron Whale vault background follows from this. He also says each game pixel mapped to one screen pixel. `[reported: Digital Trends, 27 Mar 2023]` The pixel-mapping statement, and the Iron Whale background attribution, are unverified against the fetched article.
 
-> Conflict: coffeepot4.md names the developer "Sandy Wozniak". The Digital Trends page names Nick Wozniak. This page follows the source.
+> Clarification: the Digital Trends page names Nick Wozniak. This page follows the source.
 
 > Unknown: no VRAM figure, model or profile is given. The console's VRAM size is on [memory](../../hardware/memory.md); how much any background used is not stated.
 
@@ -60,11 +60,11 @@ Several studios that shipped 3DS games have said, in interviews and articles, ho
 - Jun Takeuchi: footage since E3 was rendered in real time on 3DS development hardware.
 - 30 fps is held during 3D play; antialiasing is disabled when 3D is on, and the filter runs at double speed with 3D off.
 
-`[reported: Nintendo Life, 14 Sep 2010]`. Siliconera (12 September 2010) lists HDR lighting, colour correction, self-shadowing, normal mapping, depth of field and motion blur for the "MT Framework build running on 3DS". `[reported: Siliconera, 12 Sep 2010]`
+`[reported: Nintendo Life, 14 Sep 2010]`. Siliconera (12 September 2010) lists HDR lighting, colour correction, self-shadowing, normal mapping, depth of field and motion blur for the "MT Framework build running on 3DS". `[reported: Siliconera, 12 Sep 2010]` The Siliconera list is unverified against the fetched article.
 
-> Conflict: coffeepot4.md attributes "MT Framework Mobile", the 30 FPS stereo target and the antialiasing change to the Siliconera article. The fetched Siliconera article uses none of those details; they come from Nintendo Life.
+> Clarification: the fetched Siliconera article uses none of "MT Framework Mobile", the 30 FPS stereo target or the antialiasing change; those details come from Nintendo Life.
 
-> Unknown: coffeepot4.md also says enemy designs reduced the need for expensive textures and skeletal physics. This could not be verified: the Iwata Asks page failed with a certificate error and the Fandom "Making Of" page returned HTTP 402. It is not stated here as fact.
+> Unknown: whether enemy designs reduced the need for expensive textures and skeletal physics could not be verified: the Iwata Asks page failed with a certificate error and the Fandom "Making Of" page returned HTTP 402. It is not stated here as fact.
 
 > Unknown: both reports predate the January 2012 release and describe development-time plans on development hardware. They name no console model and may differ from the shipped build.
 
@@ -76,9 +76,9 @@ Several studios that shipped 3DS games have said, in interviews and articles, ho
 
 **What was done.** A third-person shooter with many enemies, bullets and online multiplayer, targeting 60 FPS.
 
-**Stated.** Nintendo Life interview (published 24 February 2015): Fernando Velez says the genre needs standard-level AI, "a lot of enemies" on screen, many bullets and better connections between players, that "Coding the game in Assembly was very helpful to circumvent some hurdles", and that multiplayer alone took almost a year. `[reported: Nintendo Life, 24 Feb 2015]` The interview mentions detecting a New Nintendo 3DS for controls but gives no per-model performance statement.
+**Stated.** Nintendo Life interview (published 24 February 2015): Fernando Velez says the genre needs standard-level AI, "a lot of enemies" on screen, many bullets and better connections between players, that "Coding the game in Assembly was very helpful to circumvent some hurdles", and that multiplayer alone took almost a year. `[reported: Nintendo Life, 24 Feb 2015]` The fetched article only says the game was pitched as a game to show off the newer model. **New 3DS:** it gives no per-model performance statement.
 
-> Conflict: coffeepot4.md says Velez "described balancing" these systems within a 60 FPS frame budget. The fetched text lists them as challenges of the genre; it does not describe a frame budget or a balancing method, and does not say which routines were written in assembly.
+> Clarification: the fetched text lists these systems as challenges of the genre; it does not describe balancing them within a 60 FPS frame budget, and does not say which routines were written in assembly.
 
 **Reconciling existing wiki material.** The wiki already cites this game for something else: 3dbrew reads debug text in the *Ironfall: Invasion* binary as suggesting shader limits of 512 instructions and 128 operand descriptors. That is a single-game inference from a binary, not a developer statement, and is covered with its conflict in [PICA200 shader programming](../PICA200/pica200-shader-programming.md) and [GPU hardware](../../hardware/gpu.md); it is not repeated here. Velez says nothing about shaders, so the two sources do not conflict. The game also appears as the `ironhax` target in [exploits](../../homebrew/exploits.md). The retail-budget sentence in [performance](../performance.md#the-budget) ("Commercial games treated these budgets as design constraints") is unsourced; this page is the sourced version, and it shows only that these studios cared about a frame target, not how they split it.
 
@@ -92,11 +92,11 @@ Several studios that shipped 3DS games have said, in interviews and articles, ho
 
 **Stated.**
 
-- Manfred Linzner, Nintendo Life interview (21 August 2013): "We feel 60 FPS is the only way" to get the precise controls wanted; "a lot of tiny changes" in older engine code and in how each critical asset was drawn "finally gave us what we were looking for"; with stereo enabled the game was "a few percent too much on the GPU and CPU". `[reported: Nintendo Life, 21 Aug 2013]`
+- Manfred Linzner, Nintendo Life interview (21 August 2013): "We feel 60 FPS is the only way" to get the precise controls wanted; "a lot of tiny changes" in older engine code and in how each critical asset was drawn "finally gave us what we were looking for"; with stereo enabled the game was "a few percent too much on the GPU and CPU". `[reported: Nintendo Life, 21 Aug 2013]` The "a lot of tiny changes" wording is unverified against the fetched interview.
 - Linzner, SuperPhillip Central (23 April 2013): "While developing JR2 we also improved our engine a lot to make the game possible in 60fps". `[reported: SuperPhillip Central, 23 Apr 2013]`
 - Nintendo Life review (22 November 2013): runs at 60 FPS with 3D on; the reviewer's observation, model not named. `[reported: Nintendo Life, 22 Nov 2013]`
 
-> Conflict: coffeepot4.md says the team changed its game design because stereo increased rendering demands. Neither interview says so: the stated response to the stereo overrun was optimisation. The cited Gamereactor page is not an interview about this; the Gamereactor iDÉAME item (17 April 2013) only describes gameplay footage. The design-change claim is not supported by any fetched source.
+> Clarification: neither interview says the team changed its game design because stereo increased rendering demands: the stated response to the stereo overrun was optimisation. The cited Gamereactor page is not an interview about this; the Gamereactor iDÉAME item (17 April 2013) only describes gameplay footage. The design-change claim is not supported by any fetched source.
 
 > Unknown: no fetched source names the 3DS model.
 
@@ -113,7 +113,6 @@ The same Digital Trends article has more notes, all `[reported]`, none with numb
 - Evidence type for the whole page: `[reported]` only. No frame-time, memory or draw-call figure here is a wiki measurement; the wiki has run no benchmark.
 - Dates are the publication dates shown on the fetched pages.
 - Unreachable on 11 November 2026: Iwata Asks (certificate error), Fandom "Making Of" (HTTP 402), Andriasang (connection refused). Claims depending on them are marked `> Unknown:`.
-- The review text given to this task linked image-proxy URLs rather than the articles; the articles above were located by search and fetched directly.
 
 ## Pitfalls
 

@@ -82,7 +82,7 @@ What your code must do:
 | Subsystem | During the transition | Your job |
 | --------- | --------------------- | -------- |
 | Graphics (GSP) | The GPU right is released, so you must not submit GPU work or touch the framebuffers | `ONSUSPEND`: stop submitting. After `ONRESTORE`, render a full new frame rather than assuming the previous presented image is on screen. Whether your own VRAM render targets keep their contents is not established here ([open question](#open-questions)) |
-| Audio | libctru's own DSP hook puts the DSP to sleep and resumes it. With ndsp the library saves and restores DSP state for you [documented: `apt.c` weak `aptDspSleep` overridden by `source/ndsp/ndsp.c`; see [audio](audio.md#technical-details)] | Pause your own mixer/producer thread; do not queue buffers while suspended. Audio you generate yourself outside ndsp has no such protection |
+| Audio | libctru's own DSP hook puts the DSP to sleep and resumes it. With ndsp the library saves and restores DSP state for you [documented: `apt.c` weak `aptDspSleep` overridden in `source/services/dsp.c` (lines 86, 97 and 110 define `aptDspSleep`, `aptDspWakeup` and `aptDspCancel`; ndsp registers the DSP hooks those call, in `source/ndsp/ndsp.c`); see [audio](audio.md#technical-details)] | Pause your own mixer/producer thread; do not queue buffers while suspended. Audio you generate yourself outside ndsp has no such protection |
 | Threads | Only the thread inside `aptMainLoop()` is blocked | Park workers from the hook (below). Never call `aptMainLoop()` from a second thread |
 | Files | No source indicates the file system is suspended | Treat suspend as a possible last chance: write your save before HOME is reachable if losing progress matters, because the user can also close the software from the HOME menu while you are suspended and `ONEXIT` is the only later notification. See [filesystem and saves](filesystem-and-saves.md) |
 | Network | Not examined in the libctru files read for this page | Assume sockets may be dead after resume and be ready to reconnect `[hypothesis]`; a test is in [open questions](#open-questions) |
@@ -273,7 +273,7 @@ Compiled and linked (not run) with devkitARM r68-1 (GCC 16.1.0) and libctru 2.7.
 | APT event helper thread | Created by `aptInit` with `threadCreate(aptEventHandler, 0, 0x1000, 0x31, -2, true)`: stack 4 KiB, priority `0x31`, core from the exheader default | `apt.c` |
 | Notification signals handled | HOME button (two kinds), sleep query/enter/cancel/wakeup, order to close, POWER button (set and clear), try-sleep | `apt.c` `aptEventHandler` |
 | Parameter commands handled by the helper | `APTCMD_DSP_SLEEP`, `APTCMD_DSP_WAKEUP`; everything else is relayed to the waiting thread | `apt.c` |
-| DSP hooks | `aptDspSleep`, `aptDspWakeup`, `aptDspCancel` are `weak` no-ops in `apt.c`; ndsp provides the real ones | `apt.c`; [audio](audio.md) |
+| DSP hooks | `aptDspSleep`, `aptDspWakeup`, `aptDspCancel` are `weak` no-ops in `apt.c`; the real ones are in `source/services/dsp.c` and call the hooks ndsp registers | `apt.c`, `dsp.c`; [audio](audio.md) |
 | Close conditions | `FLAG_ORDERTOCLOSE` or `FLAG_CANCELLED` | `apt.c` `aptShouldClose` |
 | Jump-to-HOME conditions | HOME button state set, `FLAG_SHOULDHOME`, or `FLAG_POWERBUTTON` | `apt.c` `aptShouldJumpToHome` |
 | Exit order in `__appExit` | `userAppExit`, `archiveUnmountAll`, `fsExit`, `hidExit`, `aptExit`, `srvExit` | `source/system/appExit.c` |

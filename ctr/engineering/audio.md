@@ -14,7 +14,7 @@ Hardware background: [audio](../hardware/audio.md); shared-memory and firmware f
 - **Output**: about 32,728 Hz (`NDSP_SAMPLE_RATE` = `SYSCLOCK_SOC / 512`), produced in **sound frames of 160 samples**, roughly 4.89 ms each ([libctru](../homebrew/libctru.md#audio-sample-rate)).
 - **Channels**: 24 (`0`–`23`). Each has its own sample format, sample rate, interpolation, volume mix and optional filters, and a queue of wave buffers.
 - **Wave buffers** (`ndspWaveBuf`): a pointer to samples in **linear memory**, a sample count, an optional `looping` flag, and a `status` that moves `NDSP_WBUF_FREE` → `QUEUED` → `PLAYING` → `DONE`. When a channel's queue runs empty, it falls silent.
-- **The ndsp thread**: libctru creates a detached thread at priority `0x18` (the highest userland priority) on the process's default core, with a **4 KiB stack**. It wakes every sound frame, calls your frame callback if you set one (`ndspSetCallback`), then updates the DSP [documented: `source/ndsp/ndsp.c`].
+- **The ndsp thread**: libctru creates a detached thread at priority `0x18` (the highest userland priority) on the process's default core, with a **4 KiB stack**. Normally it blocks on the DSP interrupt with no timeout, calls your frame callback if you set one (`ndspSetCallback`), then updates the DSP. The entering-sleep and cancelled paths are exceptions to that wait (see Technical details) [documented: `source/ndsp/ndsp.c:381-407`].
 
 ## Setting up a channel
 
@@ -46,7 +46,7 @@ bool audio_init(void)
     memset(wbuf, 0, sizeof(wbuf));
     for (int i = 0; i < NBUF; i++) {
         wbuf[i].data_vaddr = &pcm[i * SAMPLES * 2];
-        wbuf[i].nsamples = SAMPLES;                   // stereo frames, not bytes
+        wbuf[i].nsamples = SAMPLES;                   // stereo frames here; see Formats on nsamples
     }
     return true;
 }
@@ -74,7 +74,7 @@ This is the same structure as `3ds-examples/audio/streaming` with three buffers 
 | `NDSP_FORMAT_MONO_PCM16`, `STEREO_PCM16` | signed 16-bit, interleaved for stereo | The usual choice |
 | `NDSP_FORMAT_MONO_ADPCM` | Nintendo DSP-**[ADPCM](../../glossary.md#adpcm)** (the GameCube format), 4 bits per sample | Decoded by the DSP, so no CPU cost; needs the 16 coefficients (`ndspChnSetAdpcmCoefs`) and the per-buffer predictor state (`ndspAdpcmData`) produced by the encoder. Mono only in the format list |
 
-`nsamples` counts sample frames: bytes for PCM8, halfwords for PCM16, nibbles (excluding frame headers) for ADPCM. Set a channel's rate to the source's rate (`ndspChnSetRate`); the DSP resamples with the chosen interpolation (`NDSP_INTERP_POLYPHASE`, `LINEAR` or `NONE`).
+`nsamples` is one place where the header and the examples disagree, and this page will not paper over it. `ndsp.h` documents it as "Total number of samples (PCM8=bytes, PCM16=halfwords, DSPADPCM=nibbles without frame headers)" [documented: `ndsp.h:66`]. Read literally for stereo PCM16, that is interleaved halfwords, twice the frame count. The `3ds-examples/audio/streaming` code sets `nsamples = SAMPLESPERBUF` on a `NDSP_FORMAT_STEREO_PCM16` channel, i.e. stereo frames (per-channel samples), and this page's example above does the same [documented: `audio/streaming/source/main.c:71`]. For mono the two readings coincide; for stereo they differ by a factor of two, and libctru copies `nsamples` into the DSP's `sampleCount` unchanged (`ndsp-channel.c:423` [documented]). So this page follows the example code's frame count `[hypothesis]` until a hardware experiment checks what the DSP actually plays back. Do not silently convert between the two readings. Set a channel's rate to the source's rate (`ndspChnSetRate`); the DSP resamples with the chosen interpolation (`NDSP_INTERP_POLYPHASE`, `LINEAR` or `NONE`).
 
 ## Choosing buffer sizes
 
@@ -105,7 +105,7 @@ Decode Ogg Vorbis (`libvorbisidec`), Opus (`opusfile`) or tracker modules (`libm
 | ------- | ------------ | ----- |
 | Short gaps when the game hitches | Queue shorter than the worst frame | Log queued time and the longest gap between refills |
 | Constant crackle | Buffer reused while queued/playing, or not flushed | Only refill `FREE`/`DONE` buffers; flush after writing |
-| Gaps only with a core-1 share | Slow `DSP_FlushDataCache` (third-party report of 1–5 ms at 80%) or refill thread starved | Time the flush; try `svcFlushProcessDataCache`; lower the share ([threading](threading.md)) |
+| Gaps only with a core-1 share | Slow `DSP_FlushDataCache` ([reported: libctru issue #556, Old 3DS] ~0.1 ms rising to 1–5 ms at an 80% core-1 share) or refill thread starved | Time the flush; try `svcFlushProcessDataCache`; lower the share ([threading](threading.md)) |
 | Gaps during loading | Refill thread waits on the file system or a lock | Decode ahead before loading; refill from an independent thread |
 | Drift between music and gameplay | Game logic tied to the rendered frame rate | Fixed-step simulation ([frame pacing](PICA200/frame-pacing.md#separating-simulation-from-rendering)) |
 
@@ -165,7 +165,7 @@ Sources: the matching case studies ([Quake2CTR](case-studies/case-study-quake2ct
 
 - Sleep and HOME: ndsp suspends and resumes the DSP itself, saving its state across sleep [documented: `source/ndsp/ndsp.c`].
 - `ndspUseComponent(binary, size, progMask, dataMask)` lets a program supply its own DSP component instead of loading the file.
-- The ndsp thread waits for the DSP interrupt with a timeout of about two sound frames (9.776 ms) and sleeps one sound frame (4.888 ms) while the DSP is not ready.
+- The ndsp thread's wait is not always one sound frame. In `ndspSync()` [documented: `source/ndsp/ndsp.c:381-407`]: on the `bEnteringSleep` path it waits on the DSP IRQ with a 9.776 ms timeout (line 385, about two sound frames) to see whether the DSP is still running; on the `bCancelReceived` path it sleeps 4.888 ms (line 402, about one sound frame) instead of waiting; in every other case it blocks on the IRQ with `U64_MAX` (line 407), i.e. no timeout. The thread also skips the DSP update when the DSP is not ready (line 437).
 - Capture (`ndspSetCapture`) records the mixed output into a wave buffer, 160 samples per frame.
 
 ## Pitfalls
@@ -173,7 +173,7 @@ Sources: the matching case studies ([Quake2CTR](case-studies/case-study-quake2ct
 - **No `dspfirm.cdc`**: `ndspInit` fails and the program is silent. Detect and explain.
 - **Sample buffers from `malloc`**: the DSP needs linear memory.
 - **Heavy work in the frame callback**: 4 KiB stack, highest priority.
-- **Counting bytes in `nsamples`**: it counts sample frames.
+- **Counting bytes (or interleaved halfwords) in `nsamples` for stereo**: read the Formats note. The header says halfwords for PCM16, the examples set stereo frames, and the two differ by 2x for stereo `[hypothesis]`.
 - **Stopping without clearing**: call `ndspChnWaveBufClear` before freeing queued buffers.
 
 ## Open questions

@@ -1,19 +1,19 @@
 # CTR boot process
 
-When you press the power button, a 3DS runs a short, strict chain of programs. Two permanent programs inside the chip — **Boot9** for the ARM9 and **Boot11** for the ARM11 — wake up first, find the firmware on the internal flash, check its digital signature, copy it into memory and hand over control. The operating system then starts the system services and finally the Home Menu. 3dbrew describes a roughly seven-second baseline to the Home Menu; startup varies with the console and SD-card configuration, and large cards can take substantially longer [reverse-engineered: 3dbrew].
+When you press the power button, a 3DS runs a short, strict chain of programs. Two permanent programs inside the chip — **Boot9** for the ARM9 and **Boot11** for the ARM11 — wake up first, find the firmware on the internal flash, check its digital signature, copy it into memory and hand over control. The operating system then starts the system services and finally the Home Menu. 3dbrew Hardware reports 8 seconds to the Home Menu with no SD card on Old 3DS; startup varies with the console and SD-card configuration, and large cards can take substantially longer [reverse-engineered: 3dbrew Hardware]. **New 3DS:** the same Hardware table reports 7 seconds with no SD card on the tested New 2DS.
 
 The two programs are the console's [boot ROM](../../glossary.md#boot-rom): they are identical on every 3DS model and cannot be updated, which is why mistakes in them are permanent.
 
 ## Behavior
 
-1. Power on: ARM9 and ARM11 start. The ARM9's reset vector is `0xFFFF0000` (Boot9); the ARM11 is held in reset until Boot9 releases it. The ARM11 starts Boot11 at `0x00000000`.
+1. Power on: ARM9 and ARM11 start. The ARM9's reset vector is `0xFFFF0000` (Boot9); the ARM11 is held in reset until Boot9 releases it. The ARM11 starts Boot11 (the saved Bootloader page used here does not state the Boot11 entry address; see Open questions).
 2. Boot9 sets up its [memory protection](../../glossary.md#mpu), loads RSA/AES keys into the crypto engines (see [security hardware](../hardware/security-hardware.md)) and decrypts the one-time-programmable (OTP) data.
 3. Boot9 looks for a firmware to run: normally the NAND (every FIRM partition in NCSD order), then the Wi-Fi SPI flash as a fallback. If the shell is closed and a special key combination is held, it tries a DS cartridge before NAND.
 4. It verifies the NCSD header and FIRM header (SHA-256 + RSA-2048), copies the sections to their load addresses and hides part of itself so FCRAM becomes accessible.
-5. Both processors jump to the firmware's entry points. In the ARM11, extra cores park themselves in Boot11 (anything above core 2 hangs there) until the OS releases them. **New 3DS:** Kernel11 uses a `CFG11_BOOTROM_OVERLAY_CNT` register to redirect cores 3 and 4 into Kernel11 code.
+5. Both processors jump to the firmware's entry points. In the ARM11, cores with cpuid >= 2 hang in Boot11 (the normal ARM11 boot ROM checks cpuid and hangs if cpuid >= 2) until the OS releases them [reverse-engineered: 3dbrew PDN Registers]. **New 3DS:** Kernel11 uses a `CFG11_BOOTROM_OVERLAY_CNT` register to redirect cores 2 and 3 (0-based) into Kernel11 code.
 6. On the ARM9, Kernel9 starts, hides the OTP, and starts Process9. On the ARM11, Kernel11 starts and launches system processes, including `PM` (process manager), which starts `NS` (the shell). `NS` either auto-boots a title or launches the Home Menu.
 
-3dbrew gives an approximate baseline timeline: boot ROM and firmware load in under ~1 s, LCDs initialise at ~4 s and the Home Menu loads at ~7 s. These are not universal timings: its hardware page reports longer startup times for different SD-card configurations [reverse-engineered: 3dbrew].
+The 3dbrew Bootloader page gives an approximate timeline: boot ROM and firmware load in under ~1 s, LCDs initialise at ~4 s and the Home Menu loads at ~7 s [reported: 3dbrew Bootloader]. These are not universal timings: the 3dbrew Hardware table reports 8 seconds with no SD card on Old 3DS and longer times for different SD-card configurations [reported: 3dbrew Hardware]. **New 3DS:** the Hardware table reports 7 seconds with no SD card on the tested New 2DS.
 
 Only `NATIVE_FIRM` boots usefully from power-off: the boot ROM can launch `TWL_FIRM` or `AGB_FIRM` as well, but 3dbrew says that ends in a Japanese error screen or a shutdown. The other [firmware images](firmware.md) are started afterwards by the OS. If every source fails the console shows a blue **BOOTROM** error screen.
 
@@ -24,7 +24,7 @@ Only `NATIVE_FIRM` boots usefully from power-off: the boot ROM can launch `TWL_F
 - Parts of both boot ROMs are protected through `CFG_SYSPROT9` and `CFG_SYSPROT11` after use.
 - Boot9 hard-codes NAND as the boot device (AES key slot `0x06` for NAND FIRM). It has working SD(HC) code but the device IDs are fixed to NAND; an SD card can only replace the NAND if the NAND chip is physically disconnected and the card is wired onto the NAND's bus. Because the card's CID differs, the partitions would have to be re-encrypted for the new CID, and DS-mode (TWL) boot would not work (3dbrew).
 - NAND FIRM selection: Boot9 does not assume two FIRM partitions; it parses all 8 NCSD partitions and tries every one that is really a FIRM, in the listed order, until one boots. Among the partitions not yet processed, the one with the highest `u32` at `firmhdr+4` is tried first; that value is normally `0`, so the order is normally the NCSD order.
-- The boot ROMs are identical for all six models (3DS, 3DS XL, 2DS, New 3DS, New 3DS XL, New 2DS XL) (3dbrew).
+- The boot ROMs are identical on all models (3dbrew).
 - Booting `TWL_FIRM` or `AGB_FIRM` with the boot ROM is possible in principle, but leads to a Japanese error screen or a shutdown right after the FIRM launch (3dbrew).
 - Boot9 start-up (`crt0` at `0xFFFF8000`): clears `CFG_RST11` bit 0, sets stacks (SVC `0xFFF04000`, IRQ `0xFFF03F00`, system `0xFFF03B00`), initialises the MPU (ITCM region: base 0, 128 MB; DTCM region: `0xFFF00000`, 16 KB) and clears DTCM before `main`.
 - `main()` initialises PXI, RSA, the crypto engines, sets up AES slot `0x3F` with the OTP-decryption key (a different key for dev units), decrypts and verifies the OTP, then tries NAND, then the Wi-Fi flash. On success it also overwrites the RSA key slots with private keys (see [security hardware](../hardware/security-hardware.md)). On failure it clears `0x07FFB800+0x3C70`.
@@ -66,7 +66,7 @@ The error screen reads `BOOTROM 8046` / `ERRCODE: ffWWGGNN`, with `ff` the sleep
 
 | Status | Meaning |
 | ------ | ------- |
-| `0x00` | Not tried (can also mean success) |
+| `0x00` | Device was not considered to be loaded (can also indicate success, but not necessarily on the blue boot ROM error screen) |
 | `0xFF` (−1) | Partition skipped: not a FIRM partition |
 | `0xFE` (−2) | Device initialisation failed (missing or malfunctioning) |
 | `0xF8` (−8) | FIRM header magic mismatch |
@@ -79,12 +79,12 @@ The error screen reads `BOOTROM 8046` / `ERRCODE: ffWWGGNN`, with `ff` the sleep
 
 Also `0xFD` (−3): SD driver initialisation failed because Boot9 state was not initialised (3dbrew calls this unobtainable).
 
-Examples from 3dbrew (the words are `ERRCODE`, the two partition-code words, then the two SD error words):
+Examples from 3dbrew [reverse-engineered: 3dbrew Bootloader] (the words are `ERRCODE`, the two partition-code words, then the two SD error words):
 
 | Words | Cause |
 | ----- | ----- |
 | `00F800FE 00000000 00000000 00000200 00000000` | SD-card reader connected to the NAND bus at boot |
-| `00F800FE 00000000 00000000 00000400 00000000` | NAND not found (?) |
+| `00F800FE 00000000 00000000 00000400 00000000` | NAND not found (?; the (?) is 3dbrew's) |
 | `00F800FE FFFFFFFF FFFFFFFF 00000080 00800000` | NAND error with DAT1 wired as DAT0 |
 | `00F800FE FFFFFFFF FFFFFFFF 00000005 00800000` | NAND error with DAT2 wired as DAT0 |
 | `00F800FE FFFFFFFF FFFFFFFF 00000005 00000000` | NAND error with DAT3 wired as DAT0 |
@@ -129,7 +129,7 @@ The word at `0x1FFFE01C` is the device's R1 reply status (see the SD Physical La
 | `0x0001C878` | `0x800` | The 3DS RSA-2048 moduli, copied to `arm9_itcm+0x4900`: Boot9 copies the first four on retail units, the last four on dev units |
 | `0x0001D078` | `0x120` | Initial `.data` for `0x1FFE8000`; the very end of the protected ARM11 boot ROM |
 
-Boot11's `main()` initialises PXI, installs a function pointer at `0x1FFE8028` that `firmboot()` may call, then runs `firmboot()`, the ARM11 twin of Boot9's final function. Its sleep-switch check reads the MCU over I²C; if that read fails it falls back to GPIO register `0x10147000` bit 4. The result is `0x2` when the shell is closed (sleep) and `0` otherwise.
+Boot11's `main()` initialises PXI, installs a function pointer at `0x1FFE8028` that `firmboot()` may call, then runs `firmboot()`, the ARM11 twin of Boot9's final function. Its sleep-switch check reads the MCU over I2C; if that read succeeds the result is `0x2` when the shell is closed (sleep) and `0` otherwise. If the I2C read fails it falls back to GPIO register `0x10147000` bit 4, returning 1 when the GPIO sleep switch is closed and 0 otherwise.
 
 ## Homebrew notes
 
@@ -138,6 +138,7 @@ The boot ROM is the root of the whole [security architecture](security-architect
 ## Open questions
 
 - Many Boot9 functions are only known by address (`LT_ffff…`), their purposes are partly inferred.
+- The Boot11 entry address is not stated in the saved 3dbrew Bootloader page used here; the `0x00000000` entry previously listed here is unverified offline.
 - Why Boot9 can in principle boot `TWL_FIRM`/`AGB_FIRM` but ends in an error screen or shutdown (per 3dbrew) is not explained.
 - The condition under which the Old 3DS/2DS powers on with the shell closed (3dbrew text is truncated) is not fully stated.
 

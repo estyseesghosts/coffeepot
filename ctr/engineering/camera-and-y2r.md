@@ -22,9 +22,9 @@ The sequence, as the 3ds-examples do it [documented: `camera/image/source/main.c
 5. `CAMU_SetReceiving(&event, dst, port, imageBytes, transferUnit)` returns an event handle; wait on it (always with a timeout), then close the handle.
 6. `CAMU_StopCapture(port)` and `CAMU_Activate(SELECT_NONE)` to release the sensors.
 
-Naming: cameras are `SELECT_OUT1` (outer camera 1), `SELECT_IN1` (inner camera 1) and `SELECT_OUT2` (outer camera 2); combinations such as `SELECT_OUT1_OUT2` are provided. Ports are `PORT_CAM1`, `PORT_CAM2`, `PORT_BOTH`. In the 3D-photo example `SELECT_OUT1` is received on `PORT_CAM1` and `SELECT_OUT2` on `PORT_CAM2`, and the two are started together and synchronised with `CAMU_SynchronizeVsyncTiming(SELECT_OUT1, SELECT_OUT2)` [documented: `camera/image`]. Which port the inner camera uses is not stated in the headers (> Unknown: confirm in 3dbrew's CAM services page or by experiment).
+Naming: cameras are `SELECT_OUT1` (outer camera 1), `SELECT_IN1` (inner camera 1) and `SELECT_OUT2` (outer camera 2); combinations such as `SELECT_OUT1_OUT2` are provided. Ports are `PORT_CAM1`, `PORT_CAM2`, `PORT_BOTH`. In the 3D-photo example `SELECT_OUT1` is received on `PORT_CAM1` and `SELECT_OUT2` on `PORT_CAM2`, and the two are started together and synchronised with `CAMU_SynchronizeVsyncTiming(SELECT_OUT1, SELECT_OUT2)` [documented: `camera/image`]. Which port the inner camera uses is not stated in the headers (> Unknown: unverified; 3dbrew's Camera Services page was not read for this page, so confirm by experiment).
 
-Each camera has two **contexts** (A and B) holding size, output format, flip and effect, so you can switch between two configurations (`CAMU_SwitchContext`) without reconfiguring. Settings such as frame rate, exposure and white balance are per camera, not per context.
+Each camera has two **contexts** (A and B) holding size, output format, flip and effect, so you can switch between two configurations (`CAMU_SwitchContext`) without reconfiguring. Settings such as frame rate, exposure and white balance are per camera, not per context [documented: `cam.h` signatures take a `CAMU_Context` for size, output format, flip, effect and detail size, and none for frame rate, exposure or white balance].
 
 ## Image sizes and formats
 
@@ -221,7 +221,7 @@ Expected: `rc=00000000` and a first pixel of about mid grey in RGB565 (around `8
 | Camera service | `cam:u`; init opens it then runs `CAMU_DriverInitialize` (command `0x39`); exit runs `CAMU_DriverFinalize` (`0x3A`) | `cam.c` |
 | Y2R service | `y2r:u`; init runs `Y2RU_DriverInitialize`; exit `Y2RU_DriverFinalize` | `y2r.c` |
 | `CAMU_SetReceiving` | Command `0x07`; passes the destination address, port, size and transfer unit plus the current-process handle; returns the completion event | `cam.c` |
-| `Y2RU_SetConversionParams` | Command `0x29`; sends the 28-byte params struct in the command buffer | `y2r.c` |
+| `Y2RU_SetConversionParams` | Command `0x29`; the IPC header reserves 7 words (28 bytes) of payload and the call copies `sizeof(Y2RU_ConversionParams)` bytes into it, which is 12 bytes on a host build [documented: `y2r.c:513-515`, `y2r.h` struct definition]. The 28 bytes is the IPC payload size, not the struct size. | `y2r.c` |
 | Y2R colour formula | `R = trunc(rgb_Y*Y + r_V*V + 0.75 + r_offset)`, `G = trunc(rgb_Y*Y - g_U*U - g_V*V + 0.75 + g_offset)`, `B = trunc(rgb_Y*Y + b_U*U + 0.75 + b_offset)`; coefficients 0-4 are unsigned 2.8 fixed point, offsets signed 11.5 | `y2r.h` |
 | Y2R input line width / lines | width multiple of 8, up to 1024; lines multiple of 8 (required for `BLOCK_8_BY_8`) | `y2r.h` |
 | Calibration | `CAMU_GetStereoCameraCalibrationData`, `CAMU_GetImageQualityCalibrationData`: structs in `cam.h`; the 3ds-examples leave using the stereo data as a TODO | `cam.h`, `camera/image` |
@@ -261,4 +261,3 @@ Expected: `rc=00000000` and a first pixel of about mid grey in RGB565 (around `8
 - [libctru `y2r.h`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/include/3ds/services/y2r.h) and [`y2r.c`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/source/services/y2r.c) — formats, formula, transfer rules and warnings.
 - [3ds-examples `camera/`](https://github.com/devkitPro/3ds-examples/tree/be2001fee08cf8ec7d3366e095e83f6f75da8942/camera) — still-image and video capture sequence.
 - [libctru `qtm.h`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/include/3ds/services/qtm.h) — the "camera in use" result code.
-- [3dbrew: Camera Services](https://www.3dbrew.org/wiki/Camera_Services) — referenced for the port and context model; not re-read for this page.

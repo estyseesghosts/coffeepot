@@ -159,7 +159,7 @@ While your application is suspended it is not running, so it scans nothing. Afte
 | 3D slider, headset, Wi-Fi strength | Read from the shared config page: `osGet3DSliderState`, `osIsHeadsetConnected`, `osGetWifiStrength` (0-3) | `os.h` |
 | New 3DS check | `APT_CheckNew3DS` (`apt.h`); `PTMSYSM_CheckNew3DS` also exists but is a system service | `apt.h`, `ptmsysm.h` |
 
-The shared-memory layout is libctru's reading of the service's memory; the full structure is documented by 3dbrew (HID Shared Memory), which this page does not copy.
+The shared-memory layout above is libctru's reading of the service's memory (`hid.c`); this page does not copy the full structure.
 
 ## Pitfalls
 
@@ -192,4 +192,3 @@ The shared-memory layout is libctru's reading of the service's memory; the full 
 - [libctru `irrst.h`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/include/3ds/services/irrst.h) and [`irrst.c`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/source/services/irrst.c) — C-Stick/ZL/ZR service session and shared memory.
 - [libctru `os.h`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/include/3ds/os.h) — 3D slider, headset and Wi-Fi strength accessors.
 - [3ds-examples `input/`](https://github.com/devkitPro/3ds-examples/tree/be2001fee08cf8ec7d3366e095e83f6f75da8942/input) — read-controls and touch-screen examples.
-- [3dbrew: HID Services](https://www.3dbrew.org/wiki/HID_Services) and [HID Shared Memory](https://www.3dbrew.org/wiki/HID_Shared_Memory) — referenced by `hid.h` for the full memory layout (not re-read for this page).

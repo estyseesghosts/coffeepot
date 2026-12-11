@@ -13,7 +13,7 @@ Nintendo calls this OS [Horizon](../../glossary.md#horizon), a name it reuses fo
 | Security half | [ARM9](../hardware/cpu.md) | Kernel9 + a single userland process, **Process9** | Cryptography (AES, RSA, SHA, ECDSA), storage and filesystem access, game-card access, title verification/installation, and the [PXI](../glossary.md#pxi) link to the ARM11 |
 | User half | ARM11 | Kernel11, many processes | Multi-core scheduling, networking (HTTP, SSL, Nintendo online services), the Home Menu, launching applications, and the [services](services.md) that games call |
 
-Both kernels are [microkernels](../../glossary.md#microkernel) providing memory management, scheduling and [inter-process communication](../../glossary.md#ipc). Kernel9 has no real privilege separation from Process9: Process9 may call a system call that runs arbitrary code in kernel mode. Together with ARM9-only hardware ([security hardware](../hardware/security-hardware.md)) that makes the ARM9 the console's "security processor".
+Both kernels are [microkernels](../../glossary.md#microkernel) providing memory management, scheduling and [inter-process communication](../../glossary.md#ipc). Kernel9 has no real privilege separation from Process9: Process9 may call a system call that runs arbitrary code in kernel mode [reported: Copetti, citing 32C3]. Together with ARM9-only hardware ([security hardware](../hardware/security-hardware.md)) that makes the ARM9 the console's "security processor".
 
 The ARM11 kernel resides in 512 KB of [AXI WRAM](../glossary.md#axi-wram); Kernel9 and Process9 sit in ARM9-only RAM (1 MB; **New 3DS:** 1.5 MB).
 
@@ -25,7 +25,7 @@ Retail games run as sandboxed ARM11 processes and may use only a subset of the s
 
 The **Home Menu** is a scrollable grid of installed applications; almost every service (camera, sound, eShop, settings) is an app launched from it. Process `PM` launches `NS`, which launches the Home Menu. `NS` also provides routines every app uses, such as the "Back to HOME Menu" overlay when the HOME button is pressed during a game; the game's own code handles the event but `NS` supplies the routine.
 
-Games can also summon **applets** — small system programs — for things like the software keyboard. **New 3DS:** these shell routines still run with the full hardware even when a game runs in compatibility mode, giving unoptimised games a small speed boost.
+Games can also summon **applets** — small system programs — for things like the software keyboard. **New 3DS:** these shell routines still run with the full hardware even when a game runs in compatibility mode, giving unoptimised games a small speed boost [reported: Copetti, Nintendo 3DS Architecture; date and test models unspecified].
 
 ### DS and GBA modes
 
@@ -54,7 +54,7 @@ Boot ROMs live in the SoC; per-console secrets live in OTP; system data in the i
 
 ### Startup of system processes
 
-On `NATIVE_FIRM` boot the ARM11 kernel starts a fixed set of essential modules bundled in the firmware (`sm`, `fs`, `pm`, `loader`, `pxi`), then `PM` starts `NS`. Other system modules are separate [titles](titles.md) installed in NAND. Early Home Menu startup also launches several system modules manually.
+On `NATIVE_FIRM` boot the ARM11 kernel starts a fixed set of essential modules bundled in the firmware (`sm`, `fs`, `pm`, `loader`, `pxi`), then `PM` starts `NS`. Other system modules are separate [titles](titles.md) installed in NAND. Early Home Menu startup also launches several system modules manually [reverse-engineered: 3dbrew Bootloader].
 
 ### Online services
 

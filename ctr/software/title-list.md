@@ -40,7 +40,7 @@ Download Play titles (`00040001`): only one is installed on NAND at a time, up t
 
 ### Region columns
 
-Regional titles use one low ID per region. For system applications the region shows in the fourth hex digit of the low word: for example System Settings is `00020000` (JPN), `00021000` (USA), `00022000` (EUR), `00026000` (CHN), `00027000` (KOR), `00028000` (TWN). Other categories use different spacings (Home Menu is `00008202` JPN, `00008F02` USA, `00009802` EUR, `0000A102` CHN, `0000A902` KOR, `0000B102` TWN), so look IDs up rather than computing them. The first 3DS update with CHN and KOR titles is 4.0.0-7 and TWN is 4.1.0-8 ([update data](update-data.md)).
+Regional titles use one low ID per region. For system applications the region shows in the fourth hex digit of the low word: for example System Settings is `00020000` (JPN), `00021000` (USA), `00022000` (EUR), `00026000` (CHN), `00027000` (KOR), `00028000` (TWN). Other categories use different spacings (Home Menu is `00008202` JPN, `00008F02` USA, `00009802` EUR, `0000A102` CHN, `0000A902` KOR, `0000B102` TWN), so look IDs up rather than computing them. In the numbered sequence, 4.0.0-7 adds CHN and KOR titles and 4.1.0-8 adds TWN ([update data](update-data.md)). A separate China-only update of 17 October 2012 changed only CHN System Settings (`0004001000026000` CHN v1024) [reverse-engineered: 3dbrew Update Data]; 3dbrew gives that update no version number, so its place relative to 4.0.0-7 is not established there, and 4.0.0-7 should not be read as the first CHN update overall.
 
 ### System applications (`00040010`)
 
@@ -48,22 +48,22 @@ Low IDs are the JPN value; the other regions follow the stepping above. Product 
 
 | JPN low | Name (short name) | Notes |
 | ------- | ----------------- | ----- |
-| `00020000` | System Settings (`mset`) | `CTR-N-HAS`. A CHN-only update touched only this title. The `ExeFS:/.code` is identical across USA/EUR/JPN regardless of version; 4.0.0-7 (4.1.0-8 for TWN) is identical for all regions; 5.0.0-11 identical except CHN; 7.0.0-13 differs for CHN, KOR, TWN. |
-| `00020100` | Download Play (`dlplay`) | `CTR-N-HDL` |
-| `00020200` | Activity Log (`PLOG`) | `CTR-N-HMK` |
+| `00020000` | System Settings (`mset`) | `CTR-N-HAS?`. A CHN-only update touched only this title. The `ExeFS:/.code` is identical across USA/EUR/JPN regardless of version; 4.0.0-7 (4.1.0-8 for TWN) is identical for all regions; 5.0.0-11 identical except CHN; 7.0.0-13 differs for CHN, KOR, TWN. |
+| `00020100` | Download Play (`dlplay`) | `CTR-N-HDL?` |
+| `00020200` | Activity Log (`PLOG`) | `CTR-N-HMK?` |
 | `00020300` | Health and Safety Information (`safe`) | New 3DS variant `ssafe` has high `2` (`20020300`) |
-| `00020400` | Nintendo 3DS Camera (`CtrApp`) | `CTR-N-HEP`. Its SD private folder holds `phtcache.bin` ([SD filesystem](sd-filesystem.md)) |
-| `00020500` | Nintendo 3DS Sound (`CtrApp`) | `CTR-N-HES`. SD private folder holds `voice/XX/*.m4a` |
-| `00020700` | Mii Maker (`EDIT`) | `CTR-N-HED` |
-| `00020800` | StreetPass Mii Plaza (`MEET`) | `CTR-N-HME` |
-| `00020900` | eShop (`tiger`) | `CTR-N-HGR`; not in CHN |
-| `00020A00` | System Transfer (`CARDBOARD`) | `CTR-N-HCB`; not in CHN |
+| `00020400` | Nintendo 3DS Camera (`CtrApp`) | `CTR-N-HEP?`. Its SD private folder holds `phtcache.bin` ([SD filesystem](sd-filesystem.md)) |
+| `00020500` | Nintendo 3DS Sound (`CtrApp`) | `CTR-N-HES?`. SD private folder holds `voice/XX/*.m4a` |
+| `00020700` | Mii Maker (`EDIT`) | `CTR-N-HED?` |
+| `00020800` | StreetPass Mii Plaza (`MEET`) | `CTR-N-HME?` |
+| `00020900` | eShop (`tiger`) | `CTR-N-HGR?`; not in CHN |
+| `00020A00` | System Transfer (`CARDBOARD`) | `CTR-N-HCB?`; not in CHN |
 | `00020B00` | Nintendo Zone viewer (`MARS`) | JPN/USA/EUR only |
 | `00020D00` | Face Raiders | New 3DS variant `FACE` (`20020D00`) |
-| `00020E00` | AR Games (`AR_ACT`) | `CTR-N-HAR` |
-| `00020F00` | SAFE_MODE System Updater (`mset`) | `CTR-N-HSH`; one of the few system applications also carried on game-card system updates |
+| `00020E00` | AR Games (`AR_ACT`) | `CTR-N-HAR?` |
+| `00020F00` | SAFE_MODE System Updater (`mset`) | `CTR-N-HSH?`; one of the few system applications also carried on game-card system updates |
 | `00023000` | Promotional video | Stubbed |
-| `0002BF00` | Nintendo Network ID Settings (`act`) | `CTR-N-HAF`; JPN/USA/EUR only |
+| `0002BF00` | Nintendo Network ID Settings (`act`) | `CTR-N-HAF?`; JPN/USA/EUR only |
 | `20023100` | microSD Management (`mcopy`) | **New 3DS** only |
 | `2002C800` ... | **New 3DS** HOME menu, Friends list, Notifications and Game Notes digital manuals | Stubbed; one title per manual and region |
 
@@ -76,7 +76,7 @@ All applets use the `SYSTEM` memory region ([applet notes in the OS page](os.md)
 | JPN low | Name (short name) | Notes |
 | ------- | ----------------- | ----- |
 | `00008102` | Test Menu (Demo1) | Dev units; the dev menu pair is on [dev unit software](dev-unit-software.md) |
-| `00008202` | Home Menu (`menu`) | `CTR-P-HMM` |
+| `00008202` | Home Menu (`menu`) | `CTR-P-HMM?` |
 | `00008402` | Camera applet (`CtrApp`) | Used by Home Menu |
 | `00008602` | Instruction Manual applet | |
 | `00008702` | Game Notes (`Cherry`) | |
@@ -236,3 +236,4 @@ This is mostly an index for decoding what a title ID in a CIA, a `title.db` or a
 - [3dbrew: Title list](https://www.3dbrew.org/wiki/Title_list) — all categories, IDs, names and notes (page last edited 18 August 2025).
 - [3dbrew: Nintendo Software](https://www.3dbrew.org/wiki/Nintendo_Software) — names of system titles and notable downloadable software.
 - [3dbrew: Titles](https://www.3dbrew.org/wiki/Titles) — category masks and variations.
+- [3dbrew: Update Data](https://www.3dbrew.org/wiki/Update_Data) — per-update title changes, including the China-only 17 October 2012 System Settings update cited under Region columns.

@@ -151,7 +151,7 @@ The CA certificate is issued by `Root`, whose public key is stored in `NATIVE_FI
 ### Where tickets come from
 
 - **Common tickets (`cetk`)** exist for titles that are not sold in the eShop, such as system titles. They can be fetched over HTTP from the update server by replacing `tmd` with `cetk` in the title's TMD URL.
-- The **NIM** system module fetches system tickets by the SOAP request `GetSystemCommonETicket` rather than downloading `cetk` files over HTTPS. The `cetk` files are also reachable over plain HTTP although the console never uses that route [documented: 3dbrew Ticket].
+- The **NIM** system module fetches system tickets by the SOAP request `GetSystemCommonETicket` rather than downloading `cetk` files over HTTPS. The `cetk` files are also reachable over plain HTTP although the console never uses that route [reverse-engineered: 3dbrew Ticket].
 - Installed tickets are kept in `ticket.db`; the `nand/ticket` directory is empty ([NAND](nand-filesystem.md)).
 
 ## Homebrew notes

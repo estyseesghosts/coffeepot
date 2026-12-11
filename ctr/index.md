@@ -2,9 +2,9 @@
 
 The Nintendo 3DS is a handheld console sold from 2011, the successor to the Nintendo DS. Its signature feature is a glasses-free stereoscopic 3D upper screen, paired with a touchscreen lower screen.
 
-It plays 3DS cartridges and (mostly) DS cartridges, and runs a Nintendo operating system the company calls [Horizon](../glossary.md#horizon). The family has two groups. This wiki treats the **Old 3DS** (3DS, 3DS XL, 2DS) as the default; the faster **New 3DS** group (New 3DS, New 3DS XL, New 2DS XL) is covered in explicit **New 3DS:** notes. This wiki uses **CTR** ([glossary](glossary.md#ctr)) as the platform name for the whole family. Online play ended on 8 April 2024; the eShop closed in March 2023.
+It plays 3DS cartridges and (mostly) DS cartridges, and runs a Nintendo operating system the company calls [Horizon](../glossary.md#horizon). The family has two groups. This wiki treats the **Old 3DS** (the models sold from 2011 before the 2014 revision) as the default; the faster **New 3DS** group (the revised models sold from 2014) is covered in explicit **New 3DS:** notes. This wiki uses **CTR** ([glossary](glossary.md#ctr)) as the platform name for the whole family. Online play ended on 8 April 2024; the eShop closed in March 2023.
 
-Unusually for a console, it contains **three** generations of ARM processor: a dual-core ARM11 that runs games (**New 3DS:** quad-core), an ARM9 that acts as a security and storage processor, and an ARM7 kept only for Game Boy Advance/DS compatibility. Two boot ROMs, one for the ARM9 and one for the ARM11 ([boot process](software/boot-process.md)), unchanged across all retail models, are the root of its security — and, once found flawed, the root of its homebrew scene.
+Unusually for a console, it contains **three** generations of ARM processor: a dual-core ARM11 that runs games (**New 3DS:** quad-core), an ARM9 that acts as a security and storage processor, and an ARM7 kept only for Game Boy Advance/DS compatibility. Two boot ROMs, one for the ARM9 and one for the ARM11 ([boot process](software/boot-process.md)), identical for all 3DS consoles [reverse-engineered: 3dbrew *Bootloader*], are the root of its security — and, once found flawed, the root of its homebrew scene.
 
 ## At a glance
 
@@ -71,7 +71,7 @@ For console modification and setup, use the [3DS Hacks Guide](https://3ds.hacks.
 - [Luma3DS](homebrew/luma3ds.md) — its components, patches, Rosalina, plugins and the GDB stub.
 - [libctru](homebrew/libctru.md) — the userland library: heaps, clocks, services, QTM.
 - [picasso and citro3d](homebrew/picasso-and-citro3d.md) — the shader assembler and GPU library.
-- [Development workflow](homebrew/development-workflow.md) — toolchain versions, how `.3dsx` programs are loaded today, `.3dsx` vs `.cia`, and the example projects.
+- [Development workflow](homebrew/development-workflow.md) — how `.3dsx` programs are loaded today, `.3dsx` vs `.cia`, and the example projects (pinned toolchain versions are in [source versions](engineering/source-versions.md)).
 - [Research index](homebrew/research-index.md) — who is credited with which findings and tools, and where vanished sources survive.
 - [3ds-examples catalogue](homebrew/3ds-examples.md) — every devkitPro sample program mapped to the wiki guide that covers it.
 
@@ -90,7 +90,7 @@ Practical guides for writing working, fast homebrew. They build on the reference
 - [Frame pacing](engineering/PICA200/frame-pacing.md) — the CPU/GPU/display timing model, locking to 60 or 30, fixed-step simulation, missed frames.
 - [Audio](engineering/audio.md) — ndsp setup and the DSP firmware file, formats, buffer sizing, streaming, diagnosing crackles.
 - [2D rendering](engineering/PICA200/rendering-2d.md) — end-to-end guide to 2D on the PICA200: setup and frame loop, screens and depth, textures and memory, citro2d beyond sprites, performance decisions and troubleshooting.
-- [2D tile renderer](engineering/PICA200/2d-tile-renderer.md) — a compile-checked scrolling tilemap with sprites and cached text, four tile-submission strategies, and a scripted mode that writes per-phase timings to the SD card for the crossover experiments (the 20-variant suite has run on an Old 3DS and a New 3DS at 268 MHz; pictures compared in an emulator).
+- [2D tile renderer](engineering/PICA200/2d-tile-renderer.md) — a compile-checked scrolling tilemap with sprites and cached text, four tile-submission strategies, and a scripted mode that writes per-phase timings to the SD card for the crossover experiments (the 20-variant suite has run on an Old 3DS and a New 2DS XL (New 3DS family) at 268 MHz; pictures compared in an emulator).
 - [Porting](engineering/porting.md) — planning a port, desktop-to-PICA200 concept mapping, SDL and portlibs, what published ports chose.
 - [Application lifecycle](engineering/application-lifecycle.md) — how a program handles HOME, sleep, resume, the software keyboard and exit, with a complete logging example.
 - [Files and saves](engineering/filesystem-and-saves.md) — SD card, RomFS, save data and extdata, commit rules, write errors, and a two-copy checksummed save manager.
@@ -115,7 +115,7 @@ Practical guides for writing working, fast homebrew. They build on the reference
 - [Case studies: commercial 3DS games](engineering/case-studies/case-studies-commercial.md) — developer-stated techniques from five shipped games, labelled as reported, with what hardware tests would verify them.
 - [Case studies: large 3DS ports](engineering/case-studies/case-studies-ports.md) — reported techniques and results from three N64 ports (F-Zero X, Super Mario 64, Ocarina of Time), with model and conditions.
 - [Source versions and verification](engineering/source-versions.md) — pinned upstream commits, toolchain versions and the verification status of every code example.
-- [Benchmark suite](benchmarks/README.md) — buildable programs measuring memory, cache-flush, instruction-cache and draw-call costs (`membench`, `flushbench`, `icachebench`, `drawbench`) and the result-recording format (run on an Old 3DS and a New 3DS in 268 MHz mode; results in the README).
+- [Benchmark suite](benchmarks/README.md) — buildable programs measuring memory, cache-flush, instruction-cache and draw-call costs (`membench`, `flushbench`, `icachebench`, `drawbench`) and the result-recording format (run on an Old 3DS and a New 2DS XL in 268 MHz mode; the New 2DS XL result (one New 3DS-family machine at 268 MHz) is that one machine, not a New 3DS at full speed; results in the README).
 - [PICA Lab](benchmarks/pica-lab/README.md) — real-hardware PICA200 experiments: rasteriser coverage and tie rule, determinism, blend and combiner arithmetic (Old 3DS, captures published), and GPU timing (provisional).
 
 ## Notes and open questions
@@ -137,4 +137,3 @@ Practical guides for writing working, fast homebrew. They build on the reference
 - [4Gamer.net CEDEC 2012 PICA200 report](https://www.4gamer.net/games/017/G001762/20120822007/) — DMP's talk on the GPU.
 - Project sources: [Luma3DS](https://github.com/LumaTeam/Luma3DS), [libctru](https://github.com/devkitPro/libctru), [citro3d](https://github.com/devkitPro/citro3d), [citro2d](https://github.com/devkitPro/citro2d), [picasso](https://github.com/devkitPro/picasso), [3ds-examples](https://github.com/devkitPro/3ds-examples), [3ds-hbmenu](https://github.com/devkitPro/3ds-hbmenu), [aemstro](https://github.com/smealum/aemstro).
 - [fincs, Random PICA200 RE Notes](https://gist.github.com/fincs/543f7e1375815f495f10020a053f14e9) — procedural textures, shadows, GPU quirks.
-- [libctru issue #556](https://github.com/devkitPro/libctru/issues/556) — third-party measurements of DSP cache-flush latency under a core-1 time share.

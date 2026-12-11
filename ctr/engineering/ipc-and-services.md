@@ -20,7 +20,7 @@ Background and the list of services: [CTR services](../software/services.md). Th
 ## Before you start
 
 - Checked against libctru 2.7.1 at commit `62b7c42c88b1ee837f513358409d2e5c8f9001a9` (the pin in [source versions](source-versions.md)), read from a local clone at that commit, and against 3dbrew's *IPC* page (the old name *IPC Command Structure* redirects there), fetched in November 2026 (re-read on 10 November 2026 as raw wikitext; the local `3dbrew` mirror does not contain the IPC, Config Services, HTTP or SSL pages).
-- Code compiles with devkitARM r68 (GCC 16.1.0) and libctru 2.7.1-1 with `-Wall -Wextra`, no warnings. **Nothing here has been run on hardware or in an emulator.** See [Verification status](#verification-status).
+- Code compiles with devkitARM r68 (GCC 16.1.0) and libctru 2.7.1-1 with `-Wall -Wextra`, no warnings (recorded in [source versions](source-versions.md); not re-checked in this pass, as no devkitARM toolchain was available here). **Nothing here has been run on hardware or in an emulator.** See [Verification status](#verification-status).
 - Terms used below, defined once: a **session** is a private two-ended message channel between your process and a service; the **handle** is the number your process uses to refer to its end of it. The **command buffer** is a 64-word area in each thread's **thread-local storage** (TLS, a small per-thread memory page) where a message is written. The **kernel** copies or rewrites parts of the message on its way to the service (see [IPC](../../glossary.md#ipc) and [service](../glossary.md#service)).
 
 ## The shape of every request
@@ -48,7 +48,7 @@ The most common mistake is counting translate words wrong: a mapped-buffer param
 
 ## Worked example: `cfg:u` GetSystemModel
 
-`GetSystemModel` asks the config service which console model this is. 3dbrew lists it as `cfg:u` command `0x00050000`, available from system version 5.0.0-11, with no request parameters and one reply value: a `u8` model [reverse-engineered: 3dbrew Config Services and `Cfg:GetSystemModel`]. libctru's implementation is the reference [documented: libctru `source/services/cfgu.c` at the pinned commit]:
+`GetSystemModel` asks the config service which console model this is. 3dbrew lists it as `cfg:u` command `0x00050000`, available from system version 5.0.0-11, with no request parameters and one reply value: a `u8` model [reverse-engineered: 3dbrew Config Services and `Cfg:GetSystemModel`; unverified in this pass: the Config Services page is not in the offline saved-pages mirror]. libctru's implementation is the reference [documented: libctru `source/services/cfgu.c` at the pinned commit]:
 
 ```c
 Result CFGU_GetSystemModel(u8* model)
@@ -66,15 +66,15 @@ Result CFGU_GetSystemModel(u8* model)
 }
 ```
 
-Model values (reply word 2; values 0, 1 and 3 are Old 3DS family models and 2, 4 and 5 are New 3DS family models; the Model column keeps libctru's `CFG_SystemModel` names) [documented: libctru `cfgu.h` `CFG_SystemModel`; reverse-engineered: 3dbrew]:
+Model values (reply word 2; values 0, 1 and 3 are Old 3DS family models and 2, 4 and 5 are New 3DS family models; the Model column uses the Old 3DS/New 3DS labels, with libctru's `CFG_SystemModel` enum name where it differs) [documented: libctru `cfgu.h` `CFG_SystemModel`; reverse-engineered: 3dbrew]:
 
 | Value | Model | Codename |
 | ----- | ----- | -------- |
 | 0 | Old 3DS | CTR |
-| 1 | Old 3DS XL | SPR |
+| 1 | Old 3DS, large-screen variant (libctru name `CFG_MODEL_3DSXL`) | SPR |
 | 2 | New 3DS | KTR |
 | 3 | Old 2DS | FTR |
-| 4 | New 3DS XL | RED |
+| 4 | New 3DS, large-screen variant (libctru name `CFG_MODEL_N3DSXL`) | RED |
 | 5 | New 2DS XL | JAN |
 
 Written as a standalone client without the libctru `cfgu` wrapper (builds; not run):
@@ -459,8 +459,8 @@ This page covers the client side only. Writing a *server* (a `svcReplyAndReceive
 
 | Item | Status |
 | ---- | ------ |
-| The three examples with a `main` on this page, and the three in [networking](networking.md) | Build with devkitARM r68-1 (GCC 16.1.0) and libctru 2.7.1-1, `-Wall -Wextra`, no warnings; linked with `3dsx.specs` into `.elf` files |
-| Header/descriptor value assertions | Compiled and run on a PC (host), copy of `ipc.h` body; all pass. This checks the arithmetic only |
+| The three examples with a `main` on this page, and the three in [networking](networking.md) | Build with devkitARM r68-1 (GCC 16.1.0) and libctru 2.7.1-1, `-Wall -Wextra`, no warnings; linked with `3dsx.specs` into `.elf` files (not re-checked in this pass; no devkitARM toolchain was available here) |
+| Header/descriptor value assertions | Compiled and run on a PC (host), copy of `ipc.h` body; all pass. This checks the arithmetic only (unverified in this pass: no such test file was found in the wiki or the offline sources) |
 | Emulator, Old 3DS, New 3DS | not run |
 
 ## Sources

@@ -6,7 +6,7 @@ Three public N64-to-3DS ports have written down what they changed and what it bo
 
 - Evidence: every figure below is `[reported]` by the named project. Coffeepot has run no benchmark and no code from these projects. See [evidence labels](../../../AGENTS.md).
 - Sources were downloaded raw and figures matched by text search on 11 November 2026 (see Technical details). The 10 -> 60 fps headline is first boot 10.4 fps (09-29) to a 60 fps median in 2D races (10-02), not one continuous run.
-- Dates are written as the sources give them (month-day). The G-Diffuser page shows no year in the parts read; the year 2026 comes from the OOT document and the review that prompted this page.
+- Dates are written as the sources give them (month-day). The G-Diffuser page shows no year in the parts read; the year 2026 comes from the OOT document.
 - Old 3DS is the default model here. Where a source measured a New 3DS, or simulated Old 3DS speed on a New 3DS, that is stated in the row.
 - Companion pages: [porting](../porting.md), [performance](../performance.md), [CPU optimization](../cpu-optimization.md), [memory and cache](../memory-and-cache.md), [threading](../threading.md), [audio](../audio.md), [frame pacing](../PICA200/frame-pacing.md), [GPU rendering](../PICA200/gpu-rendering.md), [testing on hardware](../testing-on-hardware.md).
 
@@ -14,7 +14,7 @@ Jargon used here: the **[ARM11](../../glossary.md#arm11)** is the 3DS CPU; a **[
 
 ## G-Diffuser: F-Zero X native renderer
 
-**What it is.** A 3DS port of F-Zero X built on the libultraship Fast3D display-list interpreter, later given a native renderer that bypasses the interpreter for most race drawing. Postmortem: ["Road to 60, Again"](https://hypnotize.works/gdx-3ds/postmortem/native.html); repo document `docs/NATIVE-RENDERER.md` in [cruxxxxxx/gdx-3ds](https://github.com/cruxxxxxx/gdx-3ds).
+**What it is.** A 3DS port of F-Zero X built on the libultraship Fast3D display-list interpreter, later given a native renderer that bypasses the interpreter for most race drawing. Postmortem: ["The road to 60, all over again"](https://hypnotize.works/gdx-3ds/postmortem/native.html); repo document `docs/NATIVE-RENDERER.md` in [cruxxxxxx/gdx-3ds](https://github.com/cruxxxxxx/gdx-3ds).
 
 **Models.** The postmortem reports Old 3DS hardware results (its timeline and the instruction-cache probe) and New 3DS results (a 59.6 fps median at the v0.9.0 baseline, reached only by running the renderer one frame ahead on a second core). Where a row below says "Old 3DS" the source says it was taken on that model.
 
@@ -38,7 +38,7 @@ A synthetic probe, not a game workload. The source also reports a render-code CP
 | 24 KB | 4.10 |
 | 32 KB | 5.62 |
 
-The postmortem itself describes the Old 3DS as "268 MHz, no L2 cache, 64 MB" and states "~219 KB of hot code against a 16 KB L1-I". That matches the review; hardware facts are on [ARM11 MPCore](../../hardware/arm11-mpcore.md). Verbatim check: the probe line reads "probe CPI 1.06 at 16 KB of hot code, 4.10 at 24 KB, 5.62 at 32 KB".
+The postmortem itself describes the Old 3DS as "268 MHz, no L2 cache, 64 MB" and states "~219 KB of hot code against a 16 KB L1-I". Hardware facts are on [ARM11 MPCore](../../hardware/arm11-mpcore.md). Verbatim check: the probe line reads "probe CPI 1.06 at 16 KB of hot code, 4.10 at 24 KB, 5.62 at 32 KB".
 
 ### CPU time per rendered 2D race frame (Old 3DS, 10-01 interpreter vs 10-02 native)
 
@@ -51,6 +51,9 @@ The postmortem itself describes the Old 3DS as "268 MHz, no L2 cache, 64 MB" and
 | Effects, shadows, dressing (summed) | 3.37 | 1.72 |
 | Still on interpreter | 0.82 | 0.86 |
 | Sum as charted | 21.1 | 9.1 |
+| Sum of the six rows above | 20.53 | 8.59 |
+
+The charted total does not match the categories: the six rows above sum to 20.53 ms before and 8.59 ms after, not the charted 21.1 / 9.1 ms. The difference is unexplained in the source read here, so quote 21.1 -> 9.1 ms only as the chart's own total, not as the sum of the categories.
 
 Per-tick game logic was 1.51 -> 1.58 ms (unchanged by design). A cheaper alternative tried first, replaying cached poses (REL4, 10-01), gave 20 rendered + 20 replayed images per second at 26.8 ms CPU per rendered frame and was abandoned.
 
@@ -72,7 +75,7 @@ Per-tick game logic was 1.51 -> 1.58 ms (unchanged by design). A cheaper alterna
 
 Stated limits: multiplayer 3D is locked at 30 by design; 3D is not a locked 60 on either console; Old 3DS 3D is CPU-bound; two courses (Silence, Sand Ocean) can step down to 30.
 
-> Conflict: the review summarises "approximately 59.7-59.8 FPS in tested stereo racing cases". The postmortem gives that range for one condition (1P 3D race, one-submission arms, 10-26) and reports other stereo cases lower (48-57 and 53.7 fps above). Do not read it as a general stereo figure.
+> Conflict: "approximately 59.7-59.8 FPS in tested stereo racing cases" is sometimes read as a general stereo figure. The postmortem gives that range for one condition (1P 3D race, one-submission arms, 10-26) and reports other stereo cases lower (48-57 and 53.7 fps above). Do not read it as a general stereo figure.
 
 ### Right-eye / one-submission experiment (Old 3DS, 1P 3D race, 10-26)
 
@@ -122,7 +125,7 @@ From the postmortem's own known-issues list: 3D below locked 60; heavy post-race
 | Frame skipping | `ENABLE_N3DS_FRAMESKIP=1` skips when a frame takes longer than 33.3 ms; the README calls it "no longer very useful" and keeps it for posterity. Naming note: the option name says N3DS, not Old 3DS. |
 | Numbers | No frame-rate or timing measurements stated (the 33.3 ms threshold is the only figure). |
 
-> Conflict: the review says the README documents "moving N64-style vertex processing into PICA200 shaders". The README text read here does not mention GPU vertex processing. That design (called Emu64) and its per-step savings are attributed to this port only second-hand, by the OOT research document (below). Treat the GPU-vertex claim as `[reported]` by a third party, not by the SM64 README.
+> Conflict: the README text read here does not mention GPU vertex processing. That design (called Emu64) and its per-step savings are attributed to this port only second-hand, by the OOT research document (below). Treat the GPU-vertex claim as `[reported]` by a third party, not by the SM64 README.
 
 **Second-hand figures** from the OOT document, for this port's branch `cleanup-and-optimization`. "Near 60 fps on Old 3DS" is attributed there to a different project, "Super Mario 64 3DS Port Ultimate" (Epic0522), not to this repo: whole N64 vertex stage in the PICA200 vertex shader; GPU texture coordinates -1.4 ms; colour combiner 11.54 -> 11.05 ms; vertex buffer creation 5.6 -> 4.8 ms; removing function-pointer API -0.8 ms; custom citro3d/libctru -1.6 ms; no render-target reselect per draw (20-30% fewer GPU commands); "near 60 fps on Old 3DS". Units, scene and per-frame basis are not stated there. `[reported]` second-hand; model and conditions: Unknown.
 
@@ -147,10 +150,12 @@ The document states these items are not verified on a real Old 3DS: frame skip, 
 | Corrected drawn-frame cost (simulated Old 3DS speed, 10-04) | about 75-80 ms; an earlier 38 ms figure was averaged over skipped updates |
 | v48 CPU cuts (hardware, simulated Old 3DS speed) | renderer CPU per frame -16% to -22% on one demo scene |
 | Vertex-buffer writes (v49, simulated Old 3DS speed, one core) | 12-17% of all time, against about 1% at New 3DS speed; cause given as linear memory without L2 |
-| v53 raw vertex path: 16 B per vertex instead of 56 B | Azahar only: 13.05 -> 11.10 ms per frame; image error 5.92 -> 5.84; hardware result pending |
-| Frame skip | Azahar at 25% CPU: 10.25 -> 19.5 updates/s, 11.4 frames shown/s; hardware check pending |
+| v53 raw vertex path: 16 B per vertex instead of 56 B | Azahar only (see the emulator-only note below); hardware result pending |
+| Frame skip | Azahar only (see the emulator-only note below); hardware check pending |
 | GPU-side screen-linear shading | Matched in Azahar, failed on a real New 3DS (smeared textures); off by default |
 | Dropping triangle splitting | about 7% less work but visible flattening (one scene's error 8.9 -> 30.8); not adopted |
+
+> Emulator-only note (Azahar, not hardware; not a result): the OOT document reports, in Azahar only, v53 raw-vertex frame time 13.05 -> 11.10 ms per frame (image error 5.92 -> 5.84), and frame skip at 25% CPU 10.25 -> 19.5 updates/s with 11.4 frames shown/s. Emulator timings are never results on hardware, so these figures do not appear in the tables above or in the techniques catalogue.
 
 The document also records second-hand claims about other ports (G-Diffuser, SM64, Ship of Harkinian, Majora's Mask) that predate or conflict with their own pages.
 
@@ -164,16 +169,16 @@ Every row is `[reported]` by the cited project, on the conditions in its section
 
 | Technique | Where used | Reported effect | Applies when | Risk |
 | --------- | ---------- | --------------- | ------------ | ---- |
-| Keep hot render path small (native per-category renderer instead of generic display-list interpreter) | G-Diffuser | CPU per 2D race frame 21.1 -> 9.1 ms; 2D racing 10 -> 60 fps (Old 3DS) | Hot code well above 16 KB L1-I and many similar draws | Large rewrite; correctness drift versus the original |
+| Keep hot render path small (native per-category renderer instead of generic display-list interpreter) | G-Diffuser | CPU per 2D race frame 21.1 -> 9.1 ms as charted (the six categories above sum to 20.53 -> 8.59 ms; see G-Diffuser section); 2D racing 10 -> 60 fps (Old 3DS) | Hot code well above 16 KB L1-I and many similar draws | Large rewrite; correctness drift versus the original |
 | Retained meshes / precompiled draw lists | G-Diffuser | The postmortem says a machine becomes a retained mesh after its first draw, but also that "a retained renderer won in the emulator and did almost nothing on hardware"; no isolated figure | Geometry repeats frame to frame | Memory use; invalidation bugs |
 | Move whole vertex stage into the PICA200 vertex shader | SM64 (second-hand), OOT research | SM64 per-step savings of 0.8-1.6 ms; OOT estimates about 40% of an update (simulated Old 3DS speed; not tested) | CPU spent preparing vertices | Lighting and shading differences; precision limits |
-| Shrink CPU-written vertex data (16 B vs 56 B) | OOT | Azahar 13.05 -> 11.10 ms; real effect unmeasured | Vertex stores are a large share of time (reported 12-17% at simulated Old 3DS speed) | Fallback paths for edge cases |
+| Shrink CPU-written vertex data (16 B vs 56 B) | OOT | Real effect unmeasured on hardware; Azahar-only figures are in the emulator-only note above, not a result | Vertex stores are a large share of time (reported 12-17% at simulated Old 3DS speed) | Fallback paths for edge cases |
 | One GPU submission for both eyes | G-Diffuser | 1P 3D race 56.4 / 59.3 -> 59.7-59.8 fps; 3D menu 40.2 -> 44.6 (Old 3DS) | Stereo with many small queue entries | Dropping the mid-frame kick lost CPU/GPU overlap (net zero) |
 | Narrow audio lock | G-Diffuser | wait 25.8 -> 0.2 ms; 11.3 -> 14.7 fps | Render or game code shares a lock with audio | Race conditions if narrowed wrongly |
 | Asynchronous file logging | G-Diffuser | removed 26-270 ms hitches | Debug logs written to SD during play | Lost log lines on crash |
 | Audio on a separate core (core 1 Old 3DS, core 2 New 3DS) | SM64, OOT port, G-Diffuser (core-1 time request) | No isolated number stated | Audio emulation is heavy | Core 1 shares time with system; a high CPU-time request starved audio and loading in G-Diffuser |
 | Enhanced / SIMD audio mixing | SM64, G-Diffuser | G-Diffuser: ARMv6 SIMD synthesis 2.2x cheaper | Software mixing | Small accuracy changes |
-| Frame skipping | SM64 option, G-Diffuser, OOT (Azahar only) | G-Diffuser 19-28 fps drawn with 57-60 logic ticks/s; users reported nausea; SM64 README: "no longer very useful" | Last resort when drawing cannot keep up | Judder, nausea; interim only |
+| Frame skipping | SM64 option, G-Diffuser | G-Diffuser 19-28 fps drawn with 57-60 logic ticks/s; users reported nausea; SM64 README: "no longer very useful" | Last resort when drawing cannot keep up | Judder, nausea; interim only |
 | Render on a second core one frame ahead | G-Diffuser baseline, OOT plan | G-Diffuser: 59.6 fps median on New 3DS | New 3DS only | **New 3DS:** needs shared-state locking; not available on Old 3DS |
 | Reserve arenas, avoid fragmentation | G-Diffuser | Fixed a 96,768 B allocation failure with 1.6 MB free | Repeated level loads | Fixed budget must be sized |
 | Avoid per-draw render-target reselect, function-pointer APIs | SM64 (second-hand) | 20-30% fewer GPU commands; -0.8 ms | Layered cross-platform graphics API | Needs a custom library fork |
@@ -198,7 +203,7 @@ None of this is proven for your workload; each step ends in a measurement, so fo
 - Evidence classes: statements are by the project authors (`[reported]`); the techniques table "applies when" column is inference; nothing is `[measured]` by Coffeepot.
 - The postmortem's headline scale: about 1,600 commits on the integration branch over 09-07 to 10-19 and two consoles from one codebase (as stated).
 - Probe results are for a synthetic instruction-fetch test and say nothing about arbitrary game code.
-- Verification: on 11 November 2026 the postmortem, `NATIVE-RENDERER.md`, the SM64 README and the OOT document were downloaded raw and the figures in the tables above were matched by text search (CPI 1.06/4.10/5.62; 21.1 -> 9.1 ms; 40.2 -> 44.6; 25.8 -> 0.2 ms; 26-270 ms; 48-57, 53.7 and 59.7-59.8 fps; 1P-race headroom; all OOT numbers; all SM64 README statements). Not matched: the SM64 figures in the OOT document are second-hand; none of the commit hashes were resolved.
+- Verification: on 11 November 2026 the postmortem, `NATIVE-RENDERER.md`, the SM64 README and the OOT document were downloaded raw and the figures in the tables above were matched by text search (CPI 1.06/4.10/5.62; 21.1 -> 9.1 ms as charted (categories sum to 20.53 -> 8.59 ms); 40.2 -> 44.6; 25.8 -> 0.2 ms; 26-270 ms; 48-57, 53.7 and 59.7-59.8 fps; 1P-race headroom; all OOT numbers; all SM64 README statements). Not matched: the SM64 figures in the OOT document are second-hand; none of the commit hashes were resolved.
 
 ## Pitfalls
 
@@ -214,7 +219,7 @@ None of this is proven for your workload; each step ends in a measurement, so fo
 
 ## Sources
 
-- [Road to 60, Again (G-Diffuser native-renderer postmortem)](https://hypnotize.works/gdx-3ds/postmortem/native.html) — Old 3DS timeline, cache probe, per-category CPU times, submission experiment.
+- [The road to 60, all over again (G-Diffuser native-renderer postmortem)](https://hypnotize.works/gdx-3ds/postmortem/native.html) — Old 3DS timeline, cache probe, per-category CPU times, submission experiment.
 - [cruxxxxxx/gdx-3ds](https://github.com/cruxxxxxx/gdx-3ds) — `docs/NATIVE-RENDERER.md`: architecture, settings and figures.
 - [Wyatt-James/sm64-3ds-port](https://github.com/Wyatt-James/sm64-3ds-port) — README: audio core assignment, audio options, frame skip.
 - [Andresac90/OOT-64-3DS-Port native-speed research](https://github.com/Andresac90/OOT-64-3DS-Port/blob/main/docs/3ds-native-speed-research.md) — profile, simulated-Old-speed notes, second-hand SM64 figures.

@@ -8,7 +8,7 @@ A test point lets you probe or tap a signal without desoldering chips, for examp
 
 ## Technical details
 
-3dbrew measured the signals with a PicoScope 2206B at least at 2 MS/s, plus or minus 5 V, 8-bit, 1:10, DC, referenced to the square GND pad at the bottom left. The measurements are for the **Old 3DS**; 3dbrew's page has no New 3DS section.
+3dbrew measured the signals with a PicoScope 2206B at least at 2 MS/s, plus or minus 5 V, 8-bit, 1:10, DC, referenced to the square GND pad at the bottom left. The measurements are for the **Old 3DS**; 3dbrew's page has no New 3DS section. [reported: 3dbrew TP Nets, PicoScope 2206B measurements on an Old 3DS; measurement date not stated]
 
 > Unknown: pad numbers and signals on a New 3DS board are not documented by the source.
 

@@ -45,16 +45,18 @@ The DS/GBA picture-processing units live in the SoC. Their scanlines go to the *
 
 | Screen | Native size | Notes |
 | ------ | ----------- | ----- |
-| Top | 800×240 physical; 400×240 usable per eye | Parallax barrier on the Nintendo 3DS and 3DS XL. **New 3DS:** also on the New Nintendo 3DS and 3DS XL. The 2DS and New 2DS XL have a non-3D top panel |
+| Top | 800×240 physical; 400×240 usable per eye | Parallax barrier on the Nintendo 3DS and Old 3DS XL. **New 3DS:** also on the New 3DS and New 3DS XL. The 2DS and New 2DS XL have a non-3D top panel |
 | Bottom | 320×240 | Resistive touch overlay |
 
-Panel sizes (top / bottom): Nintendo 3DS 3.53 in / 3.00 in; 3DS XL 4.88 / 4.18; 2DS 3.53 and 3.00 cropped from a single panel. **New 3DS:** New Nintendo 3DS 3.88 / 3.33; New Nintendo 3DS XL 4.88 / 4.18. See [models](models.md).
+Panel sizes (top / bottom): Nintendo 3DS 3.53 in / 3.00 in; Old 3DS XL 4.88 / 4.18; 2DS 3.53 and 3.00 cropped from a single panel. **New 3DS:** New 3DS 3.88 / 3.33; New 3DS XL 4.88 / 4.18. See [models](models.md).
 
 Frame timing: the 3DS refresh is derived from the pixel clock; one documented timing is (268111856 ÷ 24) ÷ (450+1) ÷ (494+1) ≈ 50.04 Hz when `VTotal` is set to 494.
 
 ### LCD framebuffer registers
 
 Top-screen registers start at physical `0x10400400`, bottom at `0x10400500`. All must be accessed with 32-bit operations. The values describe the panel's physical orientation (the first pixel is top-left when the console is held with the bottom screen in the left hand).
+
+> Unknown: register names and bit meanings marked "(?)" in the tables below are provisional 3dbrew names, not settled documentation.
 
 | Offset | Name | Meaning |
 | ------ | ---- | ------- |
@@ -102,7 +104,7 @@ All pixel and scanline timing fields are 12 bits (each half of a two-field regis
 
 Setting `VTotal` to 494 lowers the refresh to about 50.04 Hz, as noted above.
 
-The two eye framebuffers of the top screen are both displayed regardless of the 3D slider; with the slider off, the left and right addresses are normally set equal. If they differ with the 3D effect disabled, the LCD seems to alternate between left and right each frame `[reverse-engineered: 3dbrew]`. AB/BA interlacing alternates scanlines of A and B (the stride is added to the internal scanline pointer after each line and the other framebuffer is selected); AA reads the A pointer for both. 3D mode is decided by software: per 3dbrew, the GSP service enables stereoscopy only when interlace bit 5 = 1 and bit 6 = 0 (GSP mode 2), mode 1 is the full 240×800 output with both off, and bit 6 alone (bit 5 = 0) selects 2D (mode 0, the default). Bit 6 behaves differently per panel: on the bottom screen it doubles every pixel; on the top screen it appears to receive two pixels per clock; on a 2DS it only shifts the bottom framebuffer two pixels right. Interlacing and scan-doubling cannot both be enabled in userland but work on bare metal.
+The two eye framebuffers of the top screen are both displayed regardless of the 3D slider; with the slider off, the left and right addresses are normally set equal. If they differ with the 3D effect disabled, the LCD seems to alternate between left and right each frame `[hypothesis]`. AB/BA interlacing alternates scanlines of A and B (the stride is added to the internal scanline pointer after each line and the other framebuffer is selected); AA reads the A pointer for both. 3D mode is decided by software: per 3dbrew, the GSP service enables stereoscopy only when interlace bit 5 = 1 and bit 6 = 0 (GSP mode 2), mode 1 is the full 240×800 output with both off, and bit 6 alone (bit 5 = 0) selects 2D (mode 0, the default). Bit 6 behaves differently per panel: on the bottom screen it doubles every pixel; on the top screen it appears to receive two pixels per clock; on a 2DS it only shifts the bottom framebuffer two pixels right. Interlacing and scan-doubling cannot both be enabled in userland but work on bare metal.
 
 ### Transfer engine
 

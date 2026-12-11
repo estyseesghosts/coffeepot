@@ -51,8 +51,8 @@ CSND is the DS-style sound block (32 channels, double the DS), with registers at
 
 ## Open questions
 
-- Sample rate: Copetti says "up to 32 kHz" and 3dbrew "32728 Hz" (Hardware page: 24 channels); the libctru definition (16,756,991 Hz ÷ 512 = 32,728.498 Hz) fixes the exact value used by the output.
-- DSP architecture is only known through emulator work (the "Teakra" project); no official documentation is public.
+- Sample rate: [Copetti](https://www.copetti.org/writings/consoles/nintendo-3ds/) says "up to 32 kHz" and 3dbrew "32728 Hz" (Hardware page: 24 channels); the libctru definition (16,756,991 Hz ÷ 512 = 32,728.498 Hz) fixes the exact value used by the output.
+- DSP architecture is only known through emulator work (the "Teakra" project) [documented: Teakra project]; no official documentation is public.
 
 ## Sources
 
@@ -60,4 +60,5 @@ CSND is the DS-style sound block (32 channels, double the DS), with registers at
 - [3dbrew: Hardware](https://www.3dbrew.org/wiki/Hardware) — DSP part and clock.
 - [3dbrew: IO Registers](https://www.3dbrew.org/wiki/IO_Registers) — DSP/CSND register addresses.
 - [libctru `ndsp.h`](https://github.com/devkitPro/libctru) — sample rate definition and the userland DSP driver API.
-- [Rodrigo Copetti, Nintendo 3DS Architecture: Audio](https://www.copetti.org/writings/consoles/nintendo-3ds/) — DSP vs CSND, memory, channel counts.
+- [Rodrigo Copetti, Nintendo 3DS Architecture: Audio](https://www.copetti.org/writings/consoles/nintendo-3ds/) — DSP vs CSND, memory, channel counts, the up-to-32-kHz output figure.
+- [Teakra project](https://github.com/wwylele/teakra) — emulator, disassembler, tools and documentation for XpertTeak, the DSP used by DSi/3DS.

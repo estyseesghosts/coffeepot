@@ -23,7 +23,7 @@ Background pages: [GPU rendering](gpu-rendering.md) (draw-call costs, combiners,
 
 - Checked against citro2d 1.7.0 (installed headers and library), citro3d 1.7.1 and libctru 2.7.1 (cloned sources), devkitARM r68 (GCC 16.1.0), tex3ds 2.3.0 (see [source versions](../source-versions.md)). Old 3DS is the default target; New 3DS differences are in **New 3DS:** notes.
 - citro2d's source (`source/base.c`) is **not cloned** in this repository. Where this page says what citro2d does internally, the evidence is one of: the installed 1.7.0 headers `[documented]`; a disassembly of `base.o` inside the installed `libcitro2d.a` (`arm-none-eabi-objdump`) `[reverse-engineered]` — these are the wiki author's readings of compiled code and name the function; or upstream `master` `base.c` as cited by earlier pages `[documented, not re-verified locally]`.
-- All code on this page builds. The [2D tile renderer](2d-tile-renderer.md) was run on an Old 3DS and a New 2DS XL (20 configurations, one session each, no errors; [results](2d-tile-renderer.md#suite-results-old-3ds-and-new-3ds)); the rest of the code on this page is **not run on Old 3DS, New 3DS or an emulator** (details in [Verification status](#verification-status)). Expect to debug the first run: orientation and colour conventions below were derived from tool output and library sources, not seen on a screen.
+- All code on this page builds. The [2D tile renderer](2d-tile-renderer.md) was run on an Old 3DS and a New 2DS XL (20 configurations, one session each, no errors; [results](2d-tile-renderer.md#suite-results-old-3ds-and-new-3ds)); the rest of the code on this page is **not run on Old 3DS, New 3DS or an emulator** (details in [Verification status](#verification-status)). Expect to debug the first run of the rest of this page's code: its orientation and colour conventions were derived from tool output and library sources, not seen on a screen. The tile renderer above has already run on hardware.
 - Jargon: a **draw call** is one request to the GPU to draw a list of triangles; a **batch** is a run of quads that citro2d submits in one draw call; an **atlas** (sprite sheet) is one texture holding many images; a **render target** is a buffer the GPU draws into.
 
 ## 1. Setup and the frame loop
@@ -155,7 +155,7 @@ Scale each layer's offset by the slider, so everything collapses to a flat image
 
 `gfxSetWide(true)` makes the top screen 800×240 with half-width (non-square) pixels, so 2D art looks sharper at twice the horizontal fill cost. It is exclusive with stereo `[documented: libctru gfx.h]`. Call it before creating the top screen target, because `C2D_CreateScreenTarget` reads `gfxIsWide()` when it creates the target `[reverse-engineered: disassembly]`, and use width 800 in your layout.
 
-> Conflict: libctru's `gfx.h` says wide mode "does not work on Old 2DS consoles (however it does work on New 2DS XL consoles)". Other pages of this wiki used to say "the 2DS family has no wide mode". Follow libctru: the Nintendo 3DS and 3DS XL (Old 3DS) support it, the Nintendo 2DS (also Old 3DS in this wiki's terms) does not, the New Nintendo 2DS XL does. Detect the model before enabling it ([models](../../hardware/models.md)). Not tested on any console here.
+> Conflict: libctru's `gfx.h` says wide mode "does not work on Old 2DS consoles (however it does work on New 2DS XL consoles)". Other pages of this wiki used to say "the 2DS family has no wide mode". Follow libctru: Old 3DS models support it, the Nintendo 2DS (also Old 3DS in this wiki's terms) does not, the New 2DS XL does. Detect the model before enabling it ([models](../../hardware/models.md)). Not tested on any console here.
 
 ## 3. Textures and memory
 
@@ -200,7 +200,7 @@ Plain arithmetic from the table above (bytes = width × height × bits per pixel
 | 512×512 | 1 MiB | 512 KiB | 256 KiB | 128 KiB |
 | 1024×1024 | 4 MiB | 2 MiB | 1 MiB | 512 KiB |
 
-Examples: a 16×16-tile atlas of 256 tiles (256×256 px) in RGBA5551 is 128 KiB; the same art in RGBA8 is 256 KiB. A 300×200 background needs a 512×256 texture (RGB565: 256 KiB) because of the power-of-two rule, wasting 60% of it unless it shares an atlas. Mipmaps add one third. A pixel-art game rarely needs more than a few 256×256 atlases.
+Examples: a 16×16-tile atlas of 256 tiles (256×256 px) in RGBA5551 is 128 KiB; the same art in RGBA8 is 256 KiB. A 300×200 background needs a 512×256 texture (RGB565: 256 KiB) because of the power-of-two rule, wasting 54% of it unless it shares an atlas (60,000 pixels used of 131,072). Mipmaps add one third. A pixel-art game rarely needs more than a few 256×256 atlases.
 
 ### VRAM or linear memory
 
@@ -578,7 +578,7 @@ Old 3DS budget: 16.7 ms per frame at 60 fps, about 4.47 million core-0 cycles ([
 | Full-screen translucent overlays | Keep them few; use small quads | Each covers every pixel, blending reads the framebuffer | general GPU behaviour `[hypothesis]` for the PICA200; no fill-rate measurement |
 | Wide mode | Only if the sharper image matters | Doubles the top screen's pixels and render-target size | `[documented: libctru gfx.h]` for the mode; cost `[hypothesis]` |
 | Stereo | Skip the right-eye pass when the slider is 0 | Right target is only drawn if you draw it | `[documented: composite_scene example, renderqueue.c]` |
-| Whole-heap flush at `C3D_FrameEnd(0)` | Keep the default unless a profile of your scene points at it; `GX_CMDLIST_FLUSH` plus targeted flushes can save at most about 90 µs per frame | The default flushes all linear memory | `[documented: memory-and-cache.md]`; cost `[measured]` on an Old 3DS: 147 µs against 57 µs ([memory and cache](../memory-and-cache.md#measured-costs-old-3ds)) |
+| Whole-heap flush at `C3D_FrameEnd(0)` | Keep the default unless a profile of your scene points at it; `GX_CMDLIST_FLUSH` plus targeted flushes can save at most about 90 µs per frame | The default flushes all linear memory | `[documented: memory-and-cache.md]`; cost `[measured]` on an Old 3DS (2011 unit, system 11.17.0-50U, Luma3DS 13.0.2, `flushbench` standalone sessions `o3ds-0`/`o3ds-1`): 147 µs against 57 µs ([memory and cache](../memory-and-cache.md#measured-costs-old-3ds)) |
 
 The open `[hypothesis]` items in this table are turned into experiments in the next section (E1 to E6 implemented in the [tile renderer](2d-tile-renderer.md#experiments); P1 to P3 specified). Still without an experiment: the fill-rate cost of full-screen translucent layers (drawbench draws 4×4-pixel quads, so it does not measure fill; a variant with K stacked full-screen translucent quads reading `c3d_gpu` would), and the cost of `C2D_TargetClear` splits (one target against two, same total quads).
 
@@ -605,7 +605,7 @@ How to use the table: start from the simplest row that fits (visible tiles with 
 
 ## Validation checklist for a 2D engine
 
-A plan for proving a 2D renderer correct and stable. **Every row is `not run`**: no console, emulator or capture was used for this page, and the tile renderer has no framebuffer dump. The "How" column says what to build or press; the pass criteria are the project's own choices, not measured values.
+A plan for proving a 2D renderer correct and stable. **No row is run on hardware**: rows 2-11 are `not run`, and row 1 is emulator-run only (13 identical comparisons, below); no console capture was used for this page. The "How" column says what to build or press; the pass criteria are the project's own choices, not measured values.
 
 | # | Check | How | Pass criterion | Status |
 | - | ----- | --- | -------------- | ------ |
@@ -645,7 +645,7 @@ A tile layer is a grid of quads whose texture coordinates point at tiles in an a
 
 ### Pitfalls from a DS port
 
-Two atlas defects found by the kohjoh DS-to-3DS port, both visible only against a reference image [reported: kohjoh project notes, 2026-11-13, private repository; checked in Azahar, not on an Old 3DS; `docs/troubleshooting.md`]:
+Two atlas defects to check for in any DS-to-3DS port, both visible only against a reference image `[hypothesis]`:
 
 - **Row order inside a tile.** Within each 8×8 [tiled](../../../glossary.md#tiling) block the rows run top row first; a converter that assumed the opposite showed every tile with its eight rows reversed. A comparison with an independently rendered reference found it at once, after guesses had not. Check the swizzle against `tex3ds` output, as in the [layout table](#what-the-gpu-accepts) above.
 - **One-pixel gaps between tile rows.** With nearest sampling, a texture coordinate at v = 1.0 of a tile rounded, in float24, into the neighbouring (often transparent) atlas tile. The project computed texture coordinates in 1/16-texel units and inset each tile edge by 1/16 texel. This is a cheaper alternative to border padding when tiles are packed tightly; the inset's visual effect on scaled output was not evaluated.
@@ -714,7 +714,7 @@ The PICA200 cannot look up a colour in a palette per pixel ([GPU rendering](gpu-
 
 ## Porting a tile- and palette-based original
 
-Ports of DS-style games (tile backgrounds, palette banks, sprite tables) hit a specific problem: the original's pixels are produced from tiles *plus* palettes *plus* registers, so GPU textures must be derived from all three. The rules below come from one project's engineering notes (an unreleased HGSS port; local notes, not published, not reproduced by this wiki) and are `[hypothesis]` for other projects until measured:
+Ports of DS-style games (tile backgrounds, palette banks, sprite tables) hit a specific problem: the original's pixels are produced from tiles *plus* palettes *plus* registers, so GPU textures must be derived from all three. The rules below are `[hypothesis]` for other projects until measured:
 
 - **Key every cached texture by tile data and effective palette.** A 4-bit tile drawn with palette bank 4 is a different texture from the same tile with bank 2. Expand to RGBA5551 or RGB565 only when the tile data or its palette changes, then reuse the result while the camera scrolls.
 - **Track writers, and invalidate conservatively.** If you cannot observe every path that changes the source memory (CPU store, DMA, bank remap), treat the whole bank as dirty. Equal pointers do not mean equal content after a remap.
@@ -723,7 +723,7 @@ Ports of DS-style games (tile backgrounds, palette banks, sprite tables) hit a s
 - **A cached static menu is valid only while the effect state is identical** (fade, window, blend) to the state it was rendered under.
 - **Mind gutters.** Nearest sampling at non-integer scale (for example 1.25x to fill 400x240) gives uneven pixel widths; pad atlas tiles when you use bilinear.
 
-DS 2D features that do not map one-to-one onto PICA200 quads (same source, same `[hypothesis]` status; they are cautions about a *pixel-exact* port, not about ordinary new games):
+DS 2D features that do not map one-to-one onto PICA200 quads (same `[hypothesis]` status; they are cautions about a *pixel-exact* port, not about ordinary new games):
 
 | DS behaviour | A PICA200 approach | Why it is not automatic |
 | ------------ | ------------------ | ----------------------- |
@@ -735,7 +735,7 @@ DS 2D features that do not map one-to-one onto PICA200 quads (same source, same 
 | Alpha blending and brightness | Combiner constants, vertex colour, target blending in a proven order | Coefficient clamping and target masks need exact test cases |
 | Capture, bitmap and other unusual modes | A separate proven path, or the software renderer | Do not reinterpret them as ordinary background quads |
 
-**Choose strip height as a fidelity setting.** A fixed-height strip can approximate a scroll value that changes per scanline, but changes inside the strip are lost. Sonic CD 11's hardware path uses 16-pixel strips [reported: `Drawing.cpp`, revision and test model unspecified; [case study](../case-studies/case-studies-rendering-tradeoffs.md#sonic-cd-convert-a-software-renderer-to-gpu-layers)]. Compare reference images at boundaries and during motion, then measure preparation and GPU time for several heights on hardware. Do not infer the best height from that port.
+**Choose strip height as a fidelity setting.** A fixed-height strip can approximate a scroll value that changes per scanline, but changes inside the strip are lost. Sonic CD 11's hardware path is described as using 16-pixel strips `[hypothesis: not confirmed in the pinned Drawing.cpp; revision and test model unspecified; [case study](../case-studies/case-studies-rendering-tradeoffs.md#sonic-cd-convert-a-software-renderer-to-gpu-layers)]`. Compare reference images at boundaries and during motion, then measure preparation and GPU time for several heights on hardware. Do not infer the best height from that port.
 
 **Count both kinds of capacity.** An application may have its own fixed sprite or tile queues in addition to citro2d's object limit. Record high-water marks and overflow counts for each; test a crowded scene and make overflow visible rather than silently dropping draws.
 
@@ -808,7 +808,7 @@ Validate with status-only and VCOUNT-only changes, scroll/palette/OAM/VRAM write
 | Setup/teardown and frame-loop fragments | this page | yes (the same calls are used in both programs) | not run | not run | not run |
 | Manual render-target and stereo-eye fragments | this page | yes (compiled inside a stub `main`, `-Wall -Wextra`, linked) | not run | not run | not run |
 
-The tile renderer (30 configurations: four strategies, texture, shape, bottom-screen, edit and scripted-run modes) builds, and 20 of them have run with `BENCH_AUTO=1` on an Old 3DS and a New 2DS XL (268 MHz) without errors; its rows are on [its page](2d-tile-renderer.md#verification-status). Pictures were compared in an emulator only (validation row 1). The validation checklist above is a plan; all of its rows are `not run`.
+The tile renderer (30 configurations: four strategies, texture, shape, bottom-screen, edit and scripted-run modes) builds, and 20 of them have run with `BENCH_AUTO=1` on an Old 3DS and a New 2DS XL (268 MHz) without errors; its rows are on [its page](2d-tile-renderer.md#verification-status). Pictures were compared in an emulator only (validation row 1). The validation checklist above is a plan; its rows are `not run` on hardware (row 1 also has the emulator result).
 
 ## Pitfalls
 
@@ -828,12 +828,11 @@ The tile renderer (30 configurations: four strategies, texture, shape, bottom-sc
 - Fill-rate cost of full-screen translucent layers on Old 3DS, and the P1 to P3 experiments (partial texture updates, palette effects, cached text).
 - Orientation of a render-to-texture layer when drawn with a standard subtexture, and the scissor rectangle's mapping to rotated screens: both need one run on hardware.
 - Which sign of the per-eye offset moves a 2D layer in front of the screen plane.
-- Whether the four tile strategies draw identical pixels, and how a 2D engine behaves across HOME and sleep: the [validation checklist](#validation-checklist-for-a-2d-engine), every row `not run`. The first Old 3DS runs completed with no `error,` lines, so the manual-draw hand-over and the cache did not crash; whether they draw the right picture was not recorded.
+- Whether the four tile strategies draw identical pixels on hardware, and how a 2D engine behaves across HOME and sleep: the [validation checklist](#validation-checklist-for-a-2d-engine), no row run on hardware (row 1 emulator-run, above). The first Old 3DS runs completed with no `error,` lines, so the manual-draw hand-over and the cache did not crash; whether they draw the right picture was not recorded.
 - Whether citro2d's batch really ends on each of the triggers listed above: confirm by cloning citro2d (`source/base.c`) at the 1.7.0 tag and reading `C2Di_Update`.
 
 ## Sources
 
-- kohjoh project notes (private repository, no public revision yet; `docs/troubleshooting.md`, read 2026-11-13) — tile row order and tile-edge texcoord inset in a DS port.
 - [devkitPro camera framebuffer example](https://github.com/devkitPro/3ds-examples/blob/be2001fee08cf8ec7d3366e095e83f6f75da8942/camera/image/source/main.c) — direct CPU access to screen framebuffers.
 - [GBATEK: DS video registers](https://mgba-emu.github.io/gbatek/#ds-video-stuff) — display timing and register behavior; consult the DS video section.
 - [citro2d](https://github.com/devkitPro/citro2d) — `include/c2d/base.h`, `sprite.h`, `spritesheet.h`, `text.h`, `font.h` (installed 1.7.0 headers read locally); `source/base.c` (batching; not cloned here, behaviour read from the compiled `libcitro2d.a`).
@@ -842,4 +841,3 @@ The tile renderer (30 configurations: four strategies, texture, shape, bottom-sc
 - [3ds-examples](https://github.com/devkitPro/3ds-examples) — `graphics/gpu/stereoscopic_2d`, `composite_scene`, `wide_mode_3d`, `gpusprites`, `2d_shapes` (its comment on grouping circles was read locally for the shape-batching row), `graphics/printing/system-font`, `custom-font`.
 - [tex3ds](https://github.com/devkitPro/tex3ds) 2.3.0 — `tex3ds --help` and test conversions run with the installed binary (formats, long options, raw layout, subtexture values).
 - [3dbrew: GPU/Internal Registers](https://www.3dbrew.org/wiki/GPU/Internal_Registers), [GPU/External Registers](https://www.3dbrew.org/wiki/GPU/External_Registers), [GPU/Pitfalls](https://www.3dbrew.org/wiki/GPU/Pitfalls) — texture size fields and format list, framebuffer orientation, L4-in-VRAM warning (local mirror).
-- Local review notes `coffeepot*.md` and the HGSS implementer's guides — the porting cautions (a single project's notes; not published).

@@ -21,10 +21,10 @@ The CFW is loaded early with ARM9 privileges (see [boot9strap](boot9strap.md)) a
 | Name | Notes |
 | ---- | ----- |
 | Gateway's `Launcher.dat` (2013) | First CFW; delivered through the Settings-app exploit; required the red flashcard to work |
-| Palantine (leaked 2014) | Closed-source; running CIAs |
-| rxTools (2015, roxas75) | Open-source; RXMode: no signature checks, emuNAND, removes TWL whitelist checks |
-| CakesFW, PastaCFW (Brahma loader), ReiNand | Open-source alternatives; PastaCFW was the first open-source CFW with no emuNAND support at release; ReiNand was the first full CFW for the New 3DS |
-| AuReiNand → **Luma3DS** (April 2016) | Rewritten from scratch; became the de facto standard; see [Luma3DS](luma3ds.md) |
+| Palantine (leaked 2014) | Closed-source; running CIAs [reported: Hacks Guide] |
+| rxTools (2015, roxas75) | Open-source; RXMode: no signature checks, emuNAND, removes TWL whitelist checks [reported: Hacks Guide] |
+| CakesFW, PastaCFW (Brahma loader), ReiNand | Open-source alternatives; PastaCFW was the first open-source CFW with no emuNAND support at release; ReiNand was the first full CFW for the New 3DS [reported: Hacks Guide] |
+| AuReiNand → **Luma3DS** | Repository began 2015-08-04 as AuReiNand and was renamed Luma3DS on 2016-04-23; rewritten from scratch, then became the de facto standard; see [Luma3DS](luma3ds.md) |
 
 Related tools commonly installed alongside: **GodMode9** (all-access file browser, dumps NAND/OTP/boot ROMs), **FBI** (open-source CIA installer, replacing the leaked dev-kit Dev Menu and BigBlueMenu), **Anemone3DS** (Home Menu themes), **nds-bootstrap** and **TWiLight Menu++** (DS game loader; using `TWL_FIRM`, not emulation), CtrBootManager/BootCtr (early boot managers).
 

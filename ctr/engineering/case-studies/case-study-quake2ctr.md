@@ -66,4 +66,4 @@ Each rule is a `[hypothesis]` generalised from this port until measured on your 
 
 ## Sources
 
-[masterfeizz/Quake2CTR](https://github.com/masterfeizz/Quake2CTR) commit `993114e`: `Readme.md` (keybinds, `baseq2/music` install); `Makefile`; `ctr/sys_ctr.c` (stack 3 MB at line 37, `pglInitEx(0x040000, 0x100000)` at line 400, `Sys_Sleep` empty at line 373), `vid_ctr.c`, `glimp_ctr.c`, `qgl_ctr.c`, `snddma_ctr.c` (44.1 kHz, 4,096 samples), `net_ctr.c` (1 MB SOC buffer at line 462), `heap_ctr.c`, `in_ctr.c`, `touch_ctr.c`, `swimp_ctr.c`, `cd_ctr.c`; `ref_gl/`.
+[masterfeizz/Quake2CTR](https://github.com/masterfeizz/Quake2CTR) commit `993114e`: `Readme.md` (keybinds, `baseq2/music` install); `Makefile`; `ctr/sys_ctr.c` (stack 3 MB at line 37, `pglInitEx(0x040000, 0x100000)` at line 400, `Sys_Sleep` empty at line 373), `vid_ctr.c`, `glimp_ctr.c`, `qgl_ctr.c`, `snddma_ctr.c` (44.1 kHz, 4,096 samples), `net_ctr.c` (1 MB SOC buffer: `SOC_BUFFERSIZE` define at line 462, allocation at line 469), `heap_ctr.c`, `in_ctr.c`, `touch_ctr.c`, `swimp_ctr.c`, `cd_ctr.c`; `ref_gl/`.

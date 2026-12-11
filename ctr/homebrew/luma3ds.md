@@ -88,8 +88,8 @@ Facts worth knowing as a developer:
 
 ## Technical details
 
-- Licence: GPLv3 (the GDB stub is triple-licensed MIT/GPLv2+; the `pm`, `sm`, `pxi` reimplementations are MIT).
-- Maintainers: TuxSH (lead, joined 2016), Aurora Wright (author, created the project in 2015, now inactive), PabloMK7 (plugin loader, joined 2023).
+- Licence: GPLv3 (the GDB stub is licensed `(MIT OR GPL-2.0-or-later)` per the SPDX tag in `gdb.h`; the `pm`, `sm`, `pxi` reimplementations are MIT).
+- Maintainers: TuxSH (lead, joined 2016), Aurora Wright (author; the repository began 2015-08-04 as AuReiNand and was renamed Luma3DS on 2016-04-23, now inactive), PabloMK7 (plugin loader, joined 2023).
 - Credits (README and Rosalina credits screen): devkitPro (fincs, WinterMute, mtheall) for the toolchain; Nanquitas for the first game plugin loader and GDB stub contributions; piepie62 for the current Rosalina cheat engine (Duckbill for the original); panicbit for the original screen filters; jasondellaluce for LayeredFS; LiquidFenrir for the process-list memory viewer; ChaN for FatFs; Stary for the networking code, basic GDB functionality and InputRedirection (proof of concept by ShinyQuagsire).
 - GDB clients: devkitARM-patched GDB and IDA Pro (without "stepping support" enabled) are the actively supported ones.
 - Roadmap (from the README): reimplement `TwlBg`/`AgbBg` (better, configurable upscaling for DS and GBA games, "except on Old 2DS" per the README; developed privately, no ETA), reimplement `Process9` for `TWL_FIRM`/`AGB_FIRM`, and eventually all of `Kernel11`.
@@ -102,6 +102,6 @@ Facts worth knowing as a developer:
 
 ## Sources
 
-- [Luma3DS (LumaTeam)](https://github.com/LumaTeam/Luma3DS) — README, component layout, patch functions (`arm9/source/patches.c`), emuNAND code (`arm9/source/emunand.c`), config options (`arm9/source/config.c`), `k11_extension`, `sysmodules` (notably `loader/source/hbldr.c`, `rosalina/source/gdb/`, `pm/source/reslimit.c`), `Makefile`. Checked at v13.5 / a November 2026 commit.
+- [Luma3DS (LumaTeam) at commit `1441535d222002353b79d290b6200ceab2e32cb0`](https://github.com/LumaTeam/Luma3DS/tree/1441535d222002353b79d290b6200ceab2e32cb0) — README, component layout, patch functions (`arm9/source/patches.c`), emuNAND code (`arm9/source/emunand.c`), config options (`arm9/source/config.c`), `k11_extension`, `sysmodules` (notably `loader/source/hbldr.c`, `rosalina/source/gdb/`, `pm/source/reslimit.c`), `Makefile`. Checked at that commit (v13.5 + 2 commits, 2026-11-05; see [source versions](../engineering/source-versions.md#pinned-source-commits)).
 - [Rodrigo Copetti, Nintendo 3DS Architecture: Anti-Piracy and Homebrew](https://www.copetti.org/writings/consoles/nintendo-3ds/) — Luma3DS's origins and bundled tools.
 - [Hacks Guide Wiki: History of 3DS Hacking](https://wiki.hacks.guide/wiki/3DS:History_of_3DS_Hacking) — AuReiNand → Luma3DS.

@@ -31,7 +31,7 @@ This page is a working description of that system; the Citra emulator team rever
 
 ### Fixing
 
-An application may "fix" a loaded module to give memory back. Higher levels crop more data and lose more features. Only level 1 is known to be used by games.
+An application may "fix" a loaded module to give memory back. Higher levels crop more data and lose more features. Only level 1 is known to be used by games (?) [reverse-engineered: wwylele CRO notes].
 
 | Level | Crops | Consequence |
 | ----- | ----- | ----------- |
@@ -53,18 +53,18 @@ Fixed modules change their header magic from `CRO0` to `FIXD`.
 | `0x84` | 4 | Name offset |
 | `0x88`, `0x8C` | 4 + 4 | Next / previous module (zero in the file; RO writes them) |
 | `0x90` | 4 | File size |
-| `0x94` | 4 | `.bss` size (?) (RO doesn't touch it) |
+| `0x94` | 4 | `.bss` size (?) (RO doesn't touch it) [reverse-engineered: wwylele CRO notes] |
 | `0x98` | 4 | Fixed size (zero in file; RO writes it) |
 | `0xA0`–`0xAC` | 4 each | Segment tags for the `nnroControlObject_` function, `OnLoad`, `OnExit` (`0xFFFFFFFF` if absent) and `OnUnresolved` |
 | `0xB0`, `0xB4` | 4 + 4 | Code offset, size |
 | `0xB8`, `0xBC` | 4 + 4 | Data offset, size |
-| `0xC0`, `0xC4` | 4 + 4 | Module name offset (equals the name offset at `0x84`(?)), size |
+| `0xC0`, `0xC4` | 4 + 4 | Module name offset (equals the name offset at `0x84`(?)), size [reverse-engineered: wwylele CRO notes] |
 | `0xC8`, `0xCC` | 4 + 4 | Segment table offset, count |
 | `0xD0`–`0xEC` | | Exported named symbols (offset, count at `0xD0`/`0xD4`), exported indexed symbols (`0xD8`/`0xDC`), exported strings (offset, size at `0xE0`/`0xE4`), exported name tree (offset, node count at `0xE8`/`0xEC`) |
 | `0xF0`–`0x11C` | | Imported modules (`0xF0`/`0xF4`), external patches (`0xF8`/`0xFC`), imported named symbols (`0x100`/`0x104`), imported indexed symbols (`0x108`/`0x10C`), imported anonymous symbols (`0x110`/`0x114`), imported strings (offset, size at `0x118`/`0x11C`) |
-| `0x120`–`0x134` | | Static anonymous symbols (`0x120`/`0x124`, the notes mark the name with (?)), internal patches (`0x128`/`0x12C`), static anonymous patches (`0x130`/`0x134`, also (?)) |
+| `0x120`–`0x134` | | Static anonymous symbols (`0x120`/`0x124`, the notes mark the name with (?)), internal patches (`0x128`/`0x12C`), static anonymous patches (`0x130`/`0x134`, also (?)) [reverse-engineered: wwylele CRO notes] |
 
-All offsets are file-relative until the module is rebased, and then become virtual addresses (the load address is added to every offset). The table layouts for each symbol and patch table are defined by the `struct`s in the Citra code, which the source does not reproduce. Typical layout order: header, `.text`, `.rodata`, tables, `.data`.
+All offsets are file-relative until the module is rebased, and then become virtual addresses (the load address is added to every offset). For each table's detailed structure, wwylele's notes tell the reader to refer to the related `struct` in the Citra code; those `struct`s are not reproduced in the notes, and this page does not cite the Citra code directly [reverse-engineered: wwylele CRO notes]. Typical layout order: header, `.text`, `.rodata`, tables, `.data`.
 
 ### Segments and segment tags
 
@@ -104,7 +104,7 @@ RO finds an exported named symbol through a trie-like **name tree** rather than 
 
 ## Homebrew notes
 
-Homebrew `.3dsx` files do not use CRO; the format matters for emulators, for reverse-engineering retail games that ship CROs, and for modding. The Citra authors' CRO code (`HeaderField`, `Register`, `Fix`, `ApplyPatch`, `FindExportNamedSymbol`) is the reference implementation of this description. The RO service is `ldr:ro` ([services](services.md)); `loader` (a different module) loads whole processes.
+Homebrew `.3dsx` files do not use CRO; the format matters for emulators, for reverse-engineering retail games that ship CROs, and for modding. wwylele's notes, which describe themselves as a reference for the Citra CRO code, point to Citra code functions by name (`HeaderField`, `Register`, `Fix`, `ApplyPatch`, `FindExportNamedSymbol`); this description follows those notes rather than the Citra code itself [reverse-engineered: wwylele CRO notes]. The RO service is `ldr:ro` ([services](services.md)); `loader` (a different module) loads whole processes.
 
 ## Open questions
 

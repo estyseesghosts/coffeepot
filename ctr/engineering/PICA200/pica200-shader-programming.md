@@ -5,8 +5,8 @@ The PICA200 runs small programs (**[shaders](../../../glossary.md#shader)**) on 
 ## Before you start
 
 - Every shader below was **assembled** with picasso 2.7.2 (`picasso -o x.shbin file.pica`) from the pinned manual `d522455` ([source versions](../source-versions.md)). Assembly proves the syntax and operand rules only. **No shader here has been run on hardware or an emulator**, so what each draws is expected, not observed.
-- The C fragment in "Loading a shader" compiled under `-Wall -Wextra` with devkitARM r68 and libctru/citro3d 2.7.1/1.7.1 headers (compile only).
-- Registers, in brief: inputs `v0-v15`, outputs `o0-o15`, scratch `r0-r15`, float uniforms `c0-c95`, integer uniforms `i0-i3`, booleans `b0-b15` (picasso) and address registers `a0.x`, `a0.y`, `aL`. Details: [picasso and citro3d](../../homebrew/picasso-and-citro3d.md#how-it-works).
+- The C fragment in section 2 below compiled under `-Wall -Wextra` with devkitARM r68 and libctru/citro3d 2.7.1/1.7.1 headers (compile only, not run; see [source versions](../source-versions.md)).
+- Registers, in brief: inputs `v0-v15`, outputs `o0-o15`, scratch `r0-r15`, float uniforms `c0-c95`, integer uniforms `i0-i3`, booleans `b0-b15` (picasso; 3dbrew also says `b0-b7` in prose, see the conflict in Technical details) and address registers `a0.x`, `a0.y`, `aL`. Details: [picasso and citro3d](../../homebrew/picasso-and-citro3d.md#how-it-works).
 
 ## 1. A single triangle
 
@@ -161,9 +161,9 @@ The uniforms and attributes become register writes as described on [the command 
 .end
 ```
 
-Assembled: 14 words, 8 descriptors, four uniforms in the table. It is a contrived example, written to exercise syntax. Rules to keep (3dbrew Shader Instruction Set, wiki-confirmed in picasso's manual):
+Assembled: 14 words, 8 descriptors, four uniforms in the table. It is a contrived example, written to exercise syntax. Rules to keep (3dbrew Shader Instruction Set):
 
-- Out-of-range relative addressing: an offset outside -128..127 is ignored; the index is masked with `0x7F`; if the result is above 95 the read gives (1, 1, 1, 1).
+- Out-of-range relative addressing `[reverse-engineered: 3dbrew GPU/Shader Instruction Set, Relative addressing]`: an offset outside -128..127 is ignored; the index is masked with `0x7F`; if the result is above 95 the read gives (1, 1, 1, 1).
 - Never put two `mova` back to back, and avoid `break` inside a nested if/call inside a loop (3dbrew). picasso inserts padding `nop`s after block ends unless told `-n`.
 - Control-flow stacks are small: 3dbrew lists a 4-deep call stack, an 8-deep if stack and a 4-deep loop stack (it says "four stacks" but names three; see the conflict in Technical details), and says an overflow silently discards the oldest entry. `break` on an empty loop stack hangs the GPU `[reverse-engineered: 3dbrew, authorship not stated on the page]`.
 
@@ -220,7 +220,7 @@ Together: 17 words, 3 descriptors, DVLE 0 is a vertex shader and DVLE 1 a geomet
 Per-pixel lighting needs two extra outputs from the vertex shader: `normalquat` (a quaternion describing the surface frame) and `view` (the vector from the surface to the eye, here `-modelView * position`). Everything else (lights, [LUTs](../../../glossary.md#lut), materials) is set up on the C side with citro3d's `light`/`lightenv` modules ([shading features](../../hardware/gpu-shading-features.md#fragment-lighting)). The shader below is the one from `3ds-examples/graphics/gpu/fragment_light`, reassembled here with picasso 2.7.2 (432 bytes, 30 words, 12 descriptors, five outputs).
 
 ```text
-; s5_light.v.pica  (assembled; same logic as the fragment_light example's shader)
+; s5_light.v.pica  (assembled; the fragment_light example's shader, comments removed)
 .fvec projection[4], modelView[4]
 .constf myconst(0.0, 1.0, -1.0, 0.5)
 .alias  zeros myconst.xxxx
@@ -284,7 +284,7 @@ The quaternion construction (a rotation taking +Z to the normal, with a special 
 
 ## Output mapping
 
-picasso turns `.out` lines into an output table; libctru's `DVLE_GenerateOutmap` (`source/gpu/shbin.c`) converts it to the semantic bytes written to `GPUREG_SH_OUTMAP_O*` [documented: libctru `shbin.c`]:
+picasso turns `.out` lines into an output table; libctru's `DVLE_GenerateOutmap` (`source/gpu/shbin.c:99`) converts it to the semantic bytes written to `GPUREG_SH_OUTMAP_O*` [documented: libctru `shbin.c`]:
 
 | Output | Semantic base | Components | Extra |
 | ------ | ------------- | ---------- | ----- |
@@ -419,7 +419,7 @@ Consequence: 1.0 can be halved 63 times before reaching zero. `mad` is not a fus
 
 - Run each shader here on an Old and New 3DS and record what appears; until then every "expected" statement is a `[hypothesis]`.
 - Who ran the float tests on 3dbrew and on which hardware revision.
-- Boolean uniform count (8 vs 16) and the real number of control-flow stacks.
+- Whether `b8-b15` work as branch conditions in every shader unit (the register layout follows 16, see the conflict in Technical details) and the real number of control-flow stacks.
 - Whether 512 instructions and 128 descriptors are hardware limits; test by assembling and running a 513-instruction shader.
 
 ## Sources

@@ -40,8 +40,6 @@ Both eyes see slightly different volumes, so cull against a frustum that covers 
 
 ### What shipped code and ports reported
 
-> Conflict: coffeepot4.md describes the G-Diffuser result as an advanced stereo technique that "improved the frame rate from 40.2 to 44.6 FPS" in one Old 3DS menu comparison and says the developers "also documented smaller improvements". The page itself (below) calls that menu result clean but the race result only suggestive; the review's wording is accurate for the menu and omits the caveat for the race.
-
 | Item | What the source states | Label |
 | ---- | ---------------------- | ----- |
 | Source | G-Diffuser native-renderer postmortem, [hypnotize.works/gdx-3ds/postmortem/native.html](https://hypnotize.works/gdx-3ds/postmortem/native.html), fetched 2026-11-11 (the fetch tool returned a summary, so exact wording was not checked line by line) | `[reported]` |
@@ -52,8 +50,6 @@ Both eyes see slightly different volumes, so cull against a frustum that covers 
 | Model | Old 3DS for the numbers above; the New 3DS result was "neutral" | `[reported]` |
 
 These numbers describe that renderer's workloads. They do not show that command replay helps any other renderer, and the technique bypasses citro3d's state tracking (see [PICA200 command pipeline](pica200-command-pipeline.md)). Treat it as a late optimisation after the simple reuse above is exhausted.
-
-Other reported statements about stereo cost in the review (Capcom's Resident Evil: Revelations targeting 30 fps with 3D and no antialiasing in that mode; Shin'en adjusting Jett Rocket II's design because stereo raised rendering demands) were **not fetched for this page** and are not repeated as facts. They are secondary claims in coffeepot4.md; see the commercial case-study pages if they exist.
 
 ## Frame rate when the eye pass is added
 
@@ -118,7 +114,7 @@ Verification status: builds (devkitARM `arm-none-eabi-gcc` with `-Wall -Wextra -
 
 - Scale IOD linearly by the slider, as the example does (`iod = slider / 3`). Whether a linear map feels linear to players is untested `[hypothesis]`.
 - Apply a small dead zone (treat values under about 0.02 as 0) so a slider resting at the bottom stop does not draw a wasted right eye for sensor noise `[hypothesis]` on the threshold; the slider's noise floor is not documented here.
-- Keep the maximum IOD conservative. Nintendo's own account (below) is that large disparity made images look doubled when players moved the console.
+- Keep the maximum IOD conservative. Nintendo's own account (below) is that large disparity made images look distorted when players moved the console.
 
 ## Choosing the depth plane
 
@@ -140,11 +136,9 @@ These are interview statements. They describe design intent and tester feedback,
 
 Model and conditions: the page does not state the model beyond "Nintendo 3DS". The "80 percent" figure is an internal tester response, not a study.
 
-> Unknown: coffeepot4.md attributes "reduced visual density and alternative depth settings" to the Iwata Asks page. The page supports both (density cut, Extended Depth as the alternative view); "alternative depth settings" is the interview's "Extended Depth", a second view, not a user-tunable depth range.
+> Note: "Extended Depth" is a second view, not a user-tunable depth range.
 
 **Mario & Luigi: Dream Team** (Iwata Asks, "4. Memorable Experiences", nintendo.co.uk, fetched 2026-11-11). Kubota says the first wall they hit was stereoscopic backgrounds: previously the team could "fudge" the placement of things in 2D, but in stereoscopic vision that does not work. Iwata paraphrases it as the earlier shortcuts being off limits with stereo. The excerpt fetched does not mention specific techniques, number of layers or what the 2D shortcuts were. A search summary of another page of the same interview states the backgrounds were made in 3D while the characters are 2D pixel art, and that this made development longer; that page was not read in full here, so it is not relied on.
-
-> Conflict: coffeepot4.md cites the Dream Team claim as "Page 4" with no URL, and describes it as visual shortcuts that "could break when stereoscopic depth revealed inconsistent spatial relationships". The fetched page supports the general point (2D fudging does not survive stereo) but not the detail about "inconsistent spatial relationships". Do not cite it as evidence for a specific technique.
 
 Lesson that does follow from both accounts, labelled as inference: layers whose depth is inconsistent in 2D can be tolerated by the eye in 2D and stop working when each eye sees them at a different offset. Any 2D shortcut (a flat layer standing in for 3D scenery) needs a consistent depth in stereo.
 

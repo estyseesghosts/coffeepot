@@ -316,15 +316,15 @@ Rules for a safe client:
 
 - **Never** pass `SSLCOPT_DisableVerify` to `httpcSetSSLOpt` or `sslcCreateContext` in code that downloads anything you will trust.
 - Obtain the root as a DER file (convert PEM with `openssl x509 -outform der`), embed it with `bin2s` or read it from RomFS, and pin it: the server's chain must end at that root.
-- Pass the real host name to `sslcCreateContext`; per 3dbrew the default option bits when a context is created are `0x1B` (common name, root CA, chain, subject-alt-name checks) [reverse-engineered: 3dbrew SSL Services].
-- A verification failure from `http:C` is reported as `0xd8a0a03c` and from sslc as `0xD8A0B814` when the root is not trusted [reverse-engineered: 3dbrew error tables]. Treat both as "do not connect"; do not retry with verification off.
+- Pass the real host name to `sslcCreateContext`; per 3dbrew the default option bits when a context is created are `0x1B` (common name, root CA, chain, subject-alt-name checks) [reverse-engineered: 3dbrew SSL Services, unverified against the offline sources checked here: no offline 3dbrew SSL page is available, and `httpc.h`/`sslc.h` define no such mask].
+- A verification failure from `http:C` is reported as `0xd8a0a03c` and from sslc as `0xD8A0B814` when the root is not trusted [reverse-engineered: 3dbrew error tables, unverified against the offline sources checked here: neither code is defined in libctru `httpc.h` and no offline 3dbrew HTTP/SSL page is available]. Treat both as "do not connect"; do not retry with verification off.
 
 What could **not** be verified here:
 
 - Whether a context really starts with verification enabled and zero roots on every firmware (3dbrew says so; no libctru source states it).
 - Whether `httpcAddDefaultCert` roots are still valid certificates today. Several in the list are old; certificates in the system's store are not updated by homebrew.
 - Which TLS versions and cipher suites the 3DS stack supports. `SSLCOPT_TLSv10` and 3dbrew's description of option bit 11 suggest an old stack; modern servers that require newer TLS may refuse the connection regardless of certificates.
-- 3dbrew notes that the certificate not-before/not-after dates are not validated against the system date (and possibly not at all), and that the option mask set on a new sslc context, `0x1B`, does not include the "verify date" bit (`0x4`) [reverse-engineered: 3dbrew SSL Services, raw wikitext read 10 November 2026]. So an expired certificate may be accepted, and a wrong console clock should not cause a validation failure by itself. Do not rely on expiry checking; if freshness matters, check dates yourself or pin the exact server certificate. This is unmeasured; see Open questions.
+- 3dbrew notes that the certificate not-before/not-after dates are not validated against the system date (and possibly not at all), and that the option mask set on a new sslc context, `0x1B`, does not include the "verify date" bit (`0x4`) [reverse-engineered: 3dbrew SSL Services, raw wikitext read 10 November 2026, unverified against the offline sources checked here: no offline 3dbrew SSL page is available]. So an expired certificate may be accepted, and a wrong console clock should not cause a validation failure by itself. Do not rely on expiry checking; if freshness matters, check dates yourself or pin the exact server certificate. This is unmeasured; see Open questions.
 
 ## Is Wi-Fi connected?
 
@@ -387,8 +387,8 @@ Expected: `connected now:` matches whether the console shows a connected Wi-Fi i
 
 | Symptom | Likely cause | Check |
 | ------- | ------------ | ----- |
-| `httpcInit` fails with `0xd8a0a046` | No network connection (Wi-Fi off or no DNS) | Wi-Fi state in system settings [reverse-engineered: 3dbrew] |
-| HTTPS request fails with `0xd8a0a03c` | Certificate did not verify: no root added, wrong root, or wrong host | Add the right DER root; check host name |
+| `httpcInit` fails with `0xd8a0a046` | No network connection (Wi-Fi off or no DNS) | Wi-Fi state in system settings [reverse-engineered: 3dbrew, unverified against the offline sources checked here] |
+| HTTPS request fails with `0xd8a0a03c` | Certificate did not verify: no root added, wrong root, or wrong host | Add the right DER root; check host name [reverse-engineered: 3dbrew, unverified against the offline sources checked here] |
 | `socInit` fails at once | Buffer not `0x1000`-aligned or size not a multiple, or `soc:` already initialised (returns -1) | `memalign(0x1000, n)`; call `socInit` once |
 | Crash (data abort) after `socInit` | Your code touched the soc buffer | Do not access it until `socExit` returned |
 | `httpcCloseContext` hangs | Body not fully read | Read to the end; see Open questions about `httpcCancelConnection` |
@@ -416,7 +416,7 @@ Local wireless between consoles (`nwm::UDS`) is a different stack from the socke
 | Pending / timeout / not found | `0xd840a02b` / `0xd820a069` / `0xd840a028` | `httpc.h` |
 | Root chains / client-cert contexts per process | 2 / 2 | `httpc.h`, 3dbrew |
 | SSL option bits | 9 = disable verify, 11 = TLSv1.0 | `sslc.h` |
-| `httpcInit` with no network | `0xd8a0a046` (DNS failure at Initialize, e.g. Wi-Fi off) | 3dbrew HTTPC Services |
+| `httpcInit` with no network | `0xd8a0a046` (DNS failure at Initialize, e.g. Wi-Fi off) | 3dbrew HTTPC Services, unverified against the offline sources checked here (not defined in `httpc.h`) |
 
 ## Pitfalls
 
@@ -434,7 +434,7 @@ Local wireless between consoles (`nwm::UDS`) is a different stack from the socke
 - Does `httpcCancelConnection` before `httpcCloseContext` avoid the documented hang on a partly read body? And does closing a context after a redirect response (small, unread body) hang? Experiment: run `download` against a server that returns a large body and one that redirects; record firmware and times.
 - What is the smallest working `socInit` buffer, and how do buffer size and throughput relate? Experiment: vary `SOC_BUFFERSIZE` from `0x1000` upward and record failures and download times on Old and New 3DS.
 - Does `SO_RCVTIMEO` have any effect on `soc:U`? Experiment: set it and time a `recv` on an idle connection.
-- Is verification on by default for a context with a trusted root added, and does it reject a wrong host name or an untrusted root? Experiment: connect to a test server with a self-signed certificate with and without its root added; expect `0xd8a0a03c` per 3dbrew.
+- Is verification on by default for a context with a trusted root added, and does it reject a wrong host name or an untrusted root? Experiment: connect to a test server with a self-signed certificate with and without its root added; expect `0xd8a0a03c` per 3dbrew (unverified against the offline sources checked here; see above).
 - Are expired certificates rejected? Experiment: a test server with an expired certificate, with the console clock set correctly.
 - Which TLS versions and cipher suites work on current servers, per console firmware?
 

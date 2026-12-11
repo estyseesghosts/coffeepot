@@ -1,6 +1,6 @@
 # CTR models and variants
 
-Six console models make up the 3DS family. They fall into two generations, written **[Old 3DS and New 3DS](../glossary.md#old-new-3ds)** throughout this wiki: **Old 3DS** means the Nintendo 3DS, Nintendo 3DS XL and Nintendo 2DS (2011–2013); **New 3DS** means the New Nintendo 3DS, New Nintendo 3DS XL and New Nintendo 2DS XL (2014–2017). Games run on both, but the New 3DS has more processor cores, more memory, an optional faster mode, a better 3D screen and extra controls. This page lists the models and the parts they use; for what the extra hardware does, follow the links to the hardware pages.
+Six console models make up the 3DS family. They fall into two generations, written **[Old 3DS and New 3DS](../glossary.md#old-new-3ds)** throughout this wiki: **Old 3DS** means the first-generation models (2011–2013); **New 3DS** means the second-generation models (2014–2017). Full product names appear in this page's tables only where they identify a specific unit, including the component, model-identifier and accessory rows. Games run on both, but the New 3DS has more processor cores, more memory, an optional faster mode, a better 3D screen and extra controls. This page lists the models and the parts they use; for what the extra hardware does, follow the links to the hardware pages.
 
 **Default rule:** every statement in the `ctr/` pages describes the Old 3DS unless it says otherwise. Anything that applies only to the New 3DS, or differs on it, follows in a **New 3DS:** disclaimer. "All models" means both groups. The 2DS and New 2DS XL are named only where they differ in a way that matters (they have no stereoscopic 3D screen).
 
@@ -16,10 +16,10 @@ Every other hardware page takes the Old 3DS as the baseline and calls out New 3D
 | Nintendo 3DS XL (SPR-001) | 2012 | Old 3DS | Bigger screens; same architecture |
 | Nintendo 2DS (FTR-001) | 2013 | Old 3DS | Cheaper; slate shape; no 3D screen (top and bottom cropped from one panel) |
 | New Nintendo 3DS (KTR-001) | 2014 | New 3DS | Quad-core, more RAM, faster clock option, face-tracked 3D, NFC, extra buttons and C-Stick |
-| New Nintendo 3DS XL (RED-001) | 2015 | New 3DS | Larger screens than the New Nintendo 3DS |
+| New Nintendo 3DS XL (RED-001) | 2015 | New 3DS | Larger screens than the standard New 3DS model |
 | New Nintendo 2DS XL (JAN-001) | 2017 | New 3DS | New 3DS hardware without the 3D screen |
 
-The boot ROMs are identical across all models, which matters for [security flaws](../homebrew/boot9strap.md).
+The boot ROMs are identical across all models (3dbrew Bootloader: "identical for all 3DS consoles"), which matters for [security flaws](../homebrew/boot9strap.md).
 
 ## Technical details
 
@@ -40,9 +40,9 @@ SoC family: Old 3DS parts are marked "CPU CTR" (revisions A and B exist), New 3D
 
 ### Capacity notes
 
-Internal flash partition sizes are fixed by the firmware regardless of the chip: **943 MiB** used on the Old 3DS. **New 3DS:** 1240 MiB. Larger chips leave space unused (see [NAND filesystem](../software/nand-filesystem.md)). SD cards: Nintendo recommends up to 32 GB; the SD controller accepts much larger cards (2 TB has been tested) at the cost of boot time. FAT32 with a 64 KB cluster is the most compatible choice.
+Internal flash partition sizes are fixed by the firmware regardless of the chip: **943 MiB** (`0x3AF00000` bytes) used on the Old 3DS. **New 3DS:** 1240 MiB (`0x4D800000` bytes). Copetti writes these figures in MB; they are given here in MiB, as in 3dbrew's byte sizes. Larger chips leave space unused (see [NAND filesystem](../software/nand-filesystem.md)). SD cards: Nintendo recommends up to 32 GB; the SD controller accepts much larger cards (2 TB has been tested) at the cost of boot time. FAT32 with a 64 KB cluster is the most compatible choice.
 
-Boot time until the Home Menu appears (icons still loading) after pressing the power button, per 3dbrew:
+Boot time until the Home Menu appears (icons still loading) after pressing the power button [reported: 3dbrew Hardware]:
 
 | SD card | New 2DS XL (**New 3DS**), firmware 11.16.0.49J | Old 3DS, firmware 11.15.0.47J |
 | ------- | ----------- | -------- |
@@ -52,7 +52,7 @@ Boot time until the Home Menu appears (icons still loading) after pressing the p
 | 256 GB | 19 s | 20 s |
 | 2 TB | 60 s | 60 s |
 
-Capacities of 64 to 128 GB are described as a good compromise (about 0.5 to 1 s extra). The SD controller reportedly supports up to 2.199 TB (32-bit sector numbers); a 2 TB card (AGI TF138) has been tested and works, but boot time grows with capacity. Format as FAT32 with a 64 KB unit size. The Old 3DS column's exact model (3DS, XL or 2DS) is not stated, only "OLD3DS".
+In the table above, a 64 GB card adds no boot time over a 16 GB card in the Old 3DS column (11 s for both) and 2 s over a 16 GB card in the New 2DS XL column (12 s against 10 s); larger cards cost more again. The SD controller reportedly supports up to 2.199 TB (32-bit sector numbers); a 2 TB card (AGI TF138) has been tested and works, but boot time grows with capacity. Format as FAT32 with a 64 KB unit size. The Old 3DS column's exact model (3DS, XL or 2DS) is not stated, only "OLD3DS".
 
 ### Memory chips
 

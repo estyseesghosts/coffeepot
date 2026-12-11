@@ -1,6 +1,6 @@
 # Global glossary
 
-Terms shared across two or more consoles, or general computing terms. Per-console terms live in `ctr/glossary.md` and `nx/glossary.md`. Glossary entries are pointers — the full story lives on the linked wiki page.
+Terms shared across two or more consoles, or general computing terms. Per-console terms live in `ctr/glossary.md`, `nx/glossary.md` and `oz/glossary.md`. Glossary entries are pointers — the full story lives on the linked wiki page.
 
 <a name="cpu"></a>
 
@@ -15,12 +15,12 @@ The hardware that draws 2D/3D images to the screen. Consoles pair fixed-function
 <a name="soc"></a>
 
 ### System-on-a-chip (SoC)
-A single chip combining CPU, GPU, memory interfaces, and peripherals, rather than separate chips for each. Both consoles in this wiki are SoC-based designs.
+A single chip combining CPU, GPU, memory interfaces, and peripherals, rather than separate chips for each. Both consoles in this wiki are SoC-based designs. See [CTR CPU](ctr/hardware/cpu.md) and [NX CPU](nx/hardware/cpu.md).
 
 <a name="arm"></a>
 
 ### ARM
-The family of processor architectures used by both consoles in this wiki. Specific implementations (which ARM core, how many, at what clocks) differ per console — see the per-device CPU pages.
+The family of processor architectures used by both consoles in this wiki. Specific implementations (which ARM core, how many, at what clocks) differ per console. See [CTR CPU](ctr/hardware/cpu.md) and [NX CPU](nx/hardware/cpu.md).
 
 <a name="kernel"></a>
 
@@ -30,7 +30,7 @@ The privileged core of the [operating system](#os) that controls hardware access
 <a name="os"></a>
 
 ### Operating system (OS)
-The system software that manages hardware and runs games and apps. Both consoles in this wiki run Nintendo software Nintendo calls Horizon, but they are distinct implementations — see the per-device OS pages.
+The system software that manages hardware and runs games and apps. Both consoles in this wiki run Nintendo software Nintendo calls Horizon, but they are distinct implementations. See [CTR OS](ctr/software/os.md) and [NX OS](nx/software/os.md).
 
 <a name="firmware"></a>
 
@@ -45,12 +45,12 @@ Nintendo's internal name for the [operating system](#os) on both the 3DS and the
 <a name="memory"></a>
 
 ### Memory
-Temporary storage the [CPU](#cpu) and [GPU](#gpu) work in while running. How memory is split, shared, and protected differs per console — details live on the per-device pages.
+Temporary storage the [CPU](#cpu) and [GPU](#gpu) work in while running. How memory is split, shared, and protected differs per console. See [CTR memory](ctr/hardware/memory.md) and [NX memory](nx/hardware/memory.md).
 
 <a name="storage-media"></a>
 
 ### Storage media
-Where games and system software live when powered off: cartridges, internal flash, and SD cards. Per-console formats and filesystems are covered on the per-device firmware and OS pages.
+Where games and system software live when powered off: cartridges, internal flash, and SD cards. Per-console formats and filesystems are covered on the per-device firmware and OS pages. See [CTR NAND filesystem](ctr/software/nand-filesystem.md) and [CTR SD filesystem](ctr/software/sd-filesystem.md).
 
 <a name="homebrew"></a>
 
@@ -291,3 +291,65 @@ An 8-bit tag so translation entries from different processes can coexist in the 
 
 ### Secure monitor
 The most privileged code layer on the NX and OZ platforms: it runs before the [kernel](#kernel), holds key material, and handles transitions such as sleep and reset. Compromising it is a distinct capability from kernel compromise. See [NX OS](nx/software/os.md) and [OZ security model](oz/software/security.md).
+
+<a name="cmac"></a>
+
+### CMAC (cipher-based message authentication code)
+A way to prove data is unaltered using a block cipher such as AES: a short tag is computed over the data with a secret key, like a wax seal made with AES. Precisely, on the 3DS the SD title database signs each installed content with AES-CMAC (SHA-256 of the NCCH header, content index and content ID, keyed with the SD/NAND CMAC key). See [CTR titles](ctr/software/titles.md).
+
+<a name="hmac"></a>
+
+### HMAC (hash-based message authentication code)
+A keyed hash used as a signature over data: knowing the key lets you check nobody changed the message. Precisely, StreetPass messages on the 3DS carry a 32-byte HMAC key in their mailbox info and a trailing HMAC over the message. See [CTR StreetPass (CEC)](ctr/software/streetpass-cec.md).
+
+<a name="mbr"></a>
+
+### Master boot record (MBR)
+The first sector of a partitioned disk: a small table saying where each partition starts. Precisely, on the 3DS the TWL NAND regions are located through the MBR partition table (inside the NCSD header block), and sector 0 of the CTR-NAND partition holds an MBR for the nand FAT16 volume. See [CTR NAND filesystem](ctr/software/nand-filesystem.md).
+
+<a name="cid"></a>
+
+### CID (card identification register)
+The fixed identification number built into a flash chip (SD card or eMMC), which the 3DS mixes into its storage keys like a serial number melted into the key. Precisely, the NAND CID seeds the nonce hashes (SHA-1 byte-reversed for TWL regions, SHA-256 for CTR regions) and the SD card's CID is scrambled to name the ID1 directory. See [CTR NAND filesystem](ctr/software/nand-filesystem.md) and [CTR SD filesystem](ctr/software/sd-filesystem.md).
+
+<a name="pkcs1-der"></a>
+
+### PKCS #1 v1.5 and DER
+PKCS #1 v1.5 is the RSA signature format: a padded block carrying a hash, wrapped in an ASN.1 structure. DER is the strict binary encoding of such ASN.1 values, the form certificates and signature hash identifiers are stored in on the 3DS. Precisely, 3DS FIRM partitions are signed RSA-2048/SHA-256 with PKCS #1 v1.5 padding, and Boot9's failure to bounds-check the DER-encoded lengths is the sighax flaw. See [boot9strap](ctr/homebrew/boot9strap.md).
+
+<a name="cdn"></a>
+
+### CDN (content delivery network)
+A server network that serves large files close to the user; for Nintendo consoles, the servers that host downloadable titles. Precisely, on the 3DS the CDN serves encrypted .app/.tmd content (with a certificate chain appended to the TMD), which the ticket titlekey decrypts after download. See [CTR titles](ctr/software/titles.md).
+
+<a name="soap"></a>
+
+### SOAP (Simple Object Access Protocol)
+The XML web-service protocol Nintendo's update and shop backends use to answer structured requests. Precisely, on the 3DS the NIM module fetches system tickets by the SOAP request GetSystemCommonETicket instead of plain HTTPS, and 3dbrew's title lists are generated from the system-update SOAP service. See [CTR title metadata and tickets](ctr/software/title-metadata-and-tickets.md).
+
+<a name="devkitpro"></a>
+
+### devkitPro
+The open-source toolchain project that builds most 3DS (and Switch) homebrew: its compiler (devkitARM), libraries (libctru, citro3d) and tools such as 3dsxtool and 3dslink, installed with dkp-pacman. Precisely, a standard 3DS homebrew build is the devkitPro 3ds-dev package set driven by the template Makefile. See [CTR development workflow](ctr/homebrew/development-workflow.md).
+
+<a name="amiibo"></a>
+
+### amiibo
+Nintendo's NFC figures and cards: tap one to a console and a game can read a small data area the figure carries (character ID, settings, saved data). Precisely, the 3DS NFC service loads and verifies amiibo application data keyed by a 32-bit AppID the game chooses. See [CTR NFC and infrared](ctr/engineering/nfc-and-infrared.md).
+
+<a name="eshop"></a>
+
+### eShop (Nintendo eShop)
+Nintendo's online store on the console, where titles were bought and downloaded; the 3DS eShop closed in March 2023. Precisely, on the 3DS it is a system title (library applet "mint") whose purchases are delivered as CDN content with a ticket. See [CTR OS](ctr/software/os.md).
+
+<a name="exefs"></a>
+
+### ExeFS (executable filesystem)
+The part of a packaged title that holds its executables: the main program (.code) and related files such as banner and icon data. Precisely, on the 3DS an NCCH's ExeFS contains the .code that Rosalina replaces when loading a .3dsx in a taken-over title, and Luma3DS replaces an installed title's ExeFS/ExHeader during load. See [CTR file formats](ctr/software/file-formats.md) and [CTR custom firmware](ctr/homebrew/custom-firmware.md).
+
+<a name="axi"></a>
+
+### AXI (Advanced eXtensible Interface)
+The ARM bus standard that interconnects processors, memory controllers and peripherals on a chip, like a shared road every block drives on. Precisely, on the 3DS it is the chip-wide bus; the GPU side is bridged from OCP to AXI, and AXI WRAM is one specific on-chip memory reached over it, not the bus itself. See [CTR GPU](ctr/hardware/gpu.md) and [CTR memory](ctr/hardware/memory.md).
+
+

@@ -153,28 +153,28 @@ Treat it as a correctness and debugging tool, not as evidence of speed: its CPU,
 
 ### Calibrate the emulator's clock before reading its timings
 
-Run a short loop of known instruction count and compare it with the tick counter. The kohjoh DS port did this with a 4-instruction loop and found that its Azahar build advanced `svcGetSystemTick` by one tick per instruction, so its "milliseconds" were instruction counts. They are useful for A/B comparison of the same code path, and they are a floor, not an estimate, for an Old 3DS: the emulator does not charge instruction-cache misses or the stack spills and stalls of a hot loop [reported: kohjoh project notes, 2026-11-13, private repository; Azahar, version not recorded in the notes; `docs/testing.md` "Calibration"]. Print the measured ticks per instruction in your own log so a different emulator build is noticed.
+Run a short loop of known instruction count and compare it with the tick counter. Do not read emulator timings as wall-clock time until you have calibrated the build you are using: an emulator may advance `svcGetSystemTick` at a rate unrelated to real time, and even a calibrated tick is at best a floor, not an estimate, for an Old 3DS, because high-level emulation does not charge instruction-cache misses or the stack spills and stalls of a hot loop `[hypothesis]`. Print the measured ticks per instruction in your own log so a different emulator build is noticed.
 
 ### Sample the program counter through Azahar's GDB stub
 
-The same project enabled Azahar's GDB stub (`use_gdbstub=true` in its configuration, a TCP port of your choice), halted the program at a fixed interval (about 1,500 samples at 20 ms), read the program counter and link register, and printed a histogram by function from the ELF symbols. It found every hotspot the project later fixed, including one outside the renderer (Pokémon data decryption on every field frame) that no one had predicted [reported: kohjoh project notes, 2026-11-13, `tools/azahar/gdbprof.py`]. Two limits from the same notes:
+Azahar's GDB stub can be used this way (`use_gdbstub=true` in its configuration, a TCP port of your choice): halt the program at a fixed interval, read the program counter and link register at each halt, and print a histogram by function from the ELF symbols `[hypothesis]`. Two limits to expect:
 
 - **Samples land on translated-block boundaries,** so tight loops are over-represented. Use the histogram to find *where* time goes and an in-program stage timer to decide *how much*.
 - **Print partial results when the emulator closes mid-run,** or a scripted run that ends early loses every sample.
 
-Run one such harness at a time: the project's launcher killed every Azahar process on exit, so a second concurrent run silently ended the first (three lost runs).
+Run one such harness at a time; a second concurrent run can interfere with the first.
 
 ### Give the emulator every part the console runs
 
-A thread that cannot start in the emulator is invisible to every emulator profile. kohjoh's software sound mixer runs on its own thread through ndsp, and Azahar had no DSP firmware, so `ndspInit` failed and the mixer never ran under test; on an Old 3DS the same mixer took 20-30% of the application core. Staging `dspfirm.cdc` in Azahar's emulated SD card (`sdmc/3ds/`) fixed the blind spot ([audio](audio.md#before-you-start)) [reported: kohjoh project notes, 2026-11-13; hardware figure from the project's own Old 3DS log].
+A thread that cannot start in the emulator is invisible to every emulator profile. If a service a thread relies on, such as ndsp for a software mixer thread, fails to start under Azahar, check what firmware or data it needs in the emulated SD card; staging `dspfirm.cdc` in `sdmc/3ds/` is the recorded fix for the DSP case ([audio](audio.md#before-you-start)).
 
 ### Split the pipeline at a dump before toggling render state
 
-Four experiments (culling, depth test, alpha test, blend) changed nothing about a collapsed model in the kohjoh port. Dumping the decoded scene and projecting it on the CPU with a small reference script showed in one step that 41 clip matrices per frame were all zero: the geometry was wrong, not the GPU state. Dump the data at each stage boundary and check it against a reference renderer before changing GPU state [reported: kohjoh project notes, 2026-11-13, `docs/lessons.md`]. An independent reference (the project used the public GBATEK description of the DS, and the melonDS emulator as a second opinion) also found a tile row-order error in one comparison after guesses had failed ([2D rendering](PICA200/rendering-2d.md#pitfalls-from-a-ds-port)).
+If toggling render state (culling, depth test, alpha test, blend) changes nothing about a visual defect, suspect the geometry feeding the GPU rather than GPU state. Dump the data at each stage boundary, project it on the CPU with a small reference script, and check it against a reference renderer before changing GPU state `[hypothesis]`; the same dump-first move is recorded for a tile row-order error in [2D rendering](PICA200/rendering-2d.md#pitfalls-from-a-ds-port).
 
 ## Lessons from ported games
 
-- **Watch for a hang from a thread that outranks the game.** sm64ds-enhanced found that a hang froze the picture while music kept playing and the log stopped, because the log writer ran below the spinning game thread. Its watchdog runs one priority above the game thread, wakes each second, and if the frame counter has not moved for 4 seconds (and the game is not in HOME, sleep or its menu) prints a `[hang]` report with the current phase, scene and stack words and flushes the SD log itself; it repeats every 10 seconds and prints "went on" if the game recovers, and can be turned off with `GAME3DS_WATCHDOG=0` `[documented]` (`port3ds/game/watchdog3ds.cpp`, [case study](case-studies/case-study-sm64ds-enhanced.md)). Look the stack words up with `addr2line` against the ELF.
+- **Watch for a hang from a thread that outranks the game.** sm64ds-enhanced found that a hang froze the picture while music kept playing and the log stopped, because the log writer ran below the spinning game thread. Its watchdog runs at priority `0x19` when the game thread is at `0x30` (the code caps the watchdog priority at `0x19`, so it is far above the game thread, not one step above it), wakes each second, and if the frame counter has not moved for 4 seconds (and the game is not in HOME, sleep or its menu) prints a `[hang]` report with the current phase, scene and stack words and flushes the SD log itself; it repeats every 10 seconds and prints "went on" if the game recovers, and can be turned off with `GAME3DS_WATCHDOG=0` `[documented]` (`port3ds/game/watchdog3ds.cpp`, [case study](case-studies/case-study-sm64ds-enhanced.md)). Look the stack words up with `addr2line` against the ELF.
 - **Write an early boot trace to the SD card.** The same port writes `sdmc:/sm64ds3ds/game3ds_early.log` before most of the game starts, so a crash before the first frame still leaves evidence `[documented]`.
 - **Name the missing thing at startup.** DXX's and Xash3DS's README entries say only that something crashes. Check data files and services at boot and print what is missing (`stat` the file; print the service result); the Switch port max_nx shows an on-screen error naming each missing data file, and so does Vril for fatal errors.
 - **Quake2CTR's `Sys_Error` requires the Start button and writes no log file,** so an error on a console with no attached terminal leaves only a screen ([Quake2CTR](case-studies/case-study-quake2ctr.md)). Combine it with [3dslink logging](#logging-over-the-network-3dslink) or a file.
@@ -183,7 +183,7 @@ Four experiments (culling, depth test, alpha test, blend) changed nothing about 
 ## Technical details
 
 - 3dslink: TCP port 17491 (`LINK3DS_COMM_PORT`), `link3dsConnectToHost(redirStdout, redirStderr)`; the receiving netloader is part of the Homebrew Menu (`3ds-hbmenu`). The PC tool's options are `-a` (address), `-r` (retries), `-0` (set `argv[0]`) and `-s` (stay as a server after upload).
-- GDB stub: `GDB_PORT_BASE` 4000; `MAX_DEBUG` is 3, so at most three processes can be debugged at once. Port 4003 (base + `MAX_DEBUG`) serves the "next application" request, which takes one of those three slots — Rosalina reports "Failed to allocate a slot" when all are in use. It is triple-licensed MIT / GPLv2+ inside the GPLv3 Luma3DS project.
+- GDB stub: `GDB_PORT_BASE` 4000; `MAX_DEBUG` is 3, so at most three processes can be debugged at once. Port 4003 (base + `MAX_DEBUG`) serves the "next application" request, which takes one of those three slots — Rosalina reports "Failed to allocate a slot" when all are in use. It is licensed `(MIT OR GPL-2.0-or-later)` per the SPDX tag in `gdb.h`, inside the GPLv3 Luma3DS project.
 - `osTickCounterRead`, `svcGetSystemTick`: see [performance](performance.md#measuring-time) for timing your way to a bug.
 - Exception dumps are written by the ARM9 part of Luma3DS, so a dump is saved even if the ARM11 side is unusable; the file name counter is chosen by scanning existing `crash_dump_*.dmp` files.
 
@@ -197,7 +197,7 @@ Four experiments (culling, depth test, alpha test, blend) changed nothing about 
 ## Open questions
 
 - Azahar's GDB stub is used for PC sampling by one project ([above](#sample-the-program-counter-through-azahars-gdb-stub)); Coffeepot has not reproduced it, and the stub's behaviour with threads and breakpoints has not been checked here.
-- The one-tick-per-instruction calibration comes from one Azahar build whose version the source does not record; whether other builds or the Old 3DS profile differ is unchecked.
+- How Azahar's tick rate varies between builds and profiles, and how it compares with an Old 3DS, is unchecked here.
 - No catalogue yet of GPU configurations that work in Azahar but hang hardware; contributions should include a minimal reproducer.
 
 ## Sources
@@ -208,5 +208,4 @@ Four experiments (culling, depth test, alpha test, blend) changed nothing about 
 - [3ds-hbmenu](https://github.com/devkitPro/3ds-hbmenu) — netloader (Y button), `-a` fallback.
 - [citro3d](https://github.com/devkitPro/citro3d) — `renderqueue.c` (`C3D_FRAME_NONBLOCK`), `base.h` (default command buffer size).
 - [3ds-examples](https://github.com/devkitPro/3ds-examples) — `network/sockets` (socket buffer setup), `network/3dslink-demo`.
-- kohjoh project notes (private repository, no public revision yet; `docs/lessons.md`, `docs/testing.md`, read 2026-11-13) — emulator calibration, GDB PC sampling, missing-DSP blind spot, dump-before-toggling.
 - [Azahar](https://github.com/azahar-emu/azahar) — emulator; history from [Recalbox: Azahar, the new 3DS emulator to replace Citra](https://recalbox.com/blog/2025-03-18-azahar-citra-emulateur-3ds-retrogaming-actualite).

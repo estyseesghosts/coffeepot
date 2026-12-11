@@ -6,7 +6,7 @@ Hardware reference: [CPU](../hardware/cpu.md). Measuring whole frames: [performa
 
 ## Before you start
 
-- Checked against ARM's *ARM11 MPCore Processor Technical Reference Manual* (DDI 0360E), libctru 2.7.1 and devkitARM r68 (GCC 16.1). The performance-counter helper below compiles without warnings with those versions; it has **not** been run as written. The counter calls in [`icachebench`](../benchmarks/README.md#icachebench) have run on an Old 3DS ([below](#availability-under-luma3ds)); New 3DS: not run.
+- Checked against ARM's *ARM11 MPCore Processor Technical Reference Manual* (DDI 0360E), libctru 2.7.1 and devkitARM r68 (GCC 16.1). The performance-counter helper below compiles without warnings with those versions (recorded in [source versions](source-versions.md); not re-checked in this pass, as no devkitARM toolchain was available here); it has **not** been run as written. The counter calls in [`icachebench`](../benchmarks/README.md#icachebench) have run on an Old 3DS ([below](#availability-under-luma3ds)); New 3DS: not run.
 - Measure before and after every change ([testing on hardware](testing-on-hardware.md#running-a-performance-experiment)). The rules of thumb here say where to look, not what you will find.
 
 ## How the core executes code
@@ -15,7 +15,7 @@ Hardware reference: [CPU](../hardware/cpu.md). Measuring whole frames: [performa
 
 - **Eight-stage integer pipeline** (two fetch stages, decode, issue, then shift/ALU/saturate, a three-stage multiply-accumulate pipe, or address/two data-cache stages), with throughput approaching one instruction per cycle. Results that feed the next instruction directly, especially loads, cause stalls; the compiler schedules around this at `-O2`.
 - **Branch prediction**: a 128-entry branch target address cache with static prediction for branches it misses (forward conditional branches predicted not taken, backward taken), and a 3-entry return stack that predicts `BX lr`, `LDM sp!,{..,pc}` and `LDR pc,[sp..]` returns but not `BLX reg` calls ([CPU](../hardware/cpu.md#the-mp11-core-from-arms-manual); details in [ARM11 MPCore internals](../hardware/arm11-mpcore.md#branch-prediction)). Data-dependent branches that go either way at random mispredict often; a mispredicted branch throws away the instructions already fetched.
-- **Caches** per core: 16 KB instruction + 16 KB data, 4-way set-associative, 32-byte lines; the data cache is write-back, write-allocate and non-blocking (hit-under-miss). The Old 3DS has nothing between the L1 cache and FCRAM; the New 3DS adds an optional 2 MB L2 ([CPU](../hardware/cpu.md#clocks-and-core-counts)).
+- **Caches** per core: 16 KB data, 4-way set-associative, 32-byte lines (write-back, write-allocate and non-blocking [hit-under-miss]); the instruction cache is likewise 4-way with 32-byte lines, and its size is inferred as 16 KB from the `icachebench` step, not read from the cache-type register (see [Instruction-cache pressure](#instruction-cache-pressure)). The Old 3DS has nothing between the L1 cache and FCRAM; the New 3DS adds an optional 2 MB L2 ([CPU](../hardware/cpu.md#clocks-and-core-counts)).
 - **VFP11 floating point**: single-precision add/multiply/multiply-accumulate at one per cycle (8-cycle latency); double multiply and multiply-accumulate at one per two cycles; divide and square root take about 15 (single) and 29 (double) cycles each. No NEON.
 - **Instruction sets**: ARMv6K ARM and Thumb-1 (no Thumb-2), the ARMv6 SIMD instructions (packed 8-/16-bit arithmetic in normal registers, e.g. `uadd8`, `qadd16`, `usad8`), `LDRD`/`STRD`, `PLD` (preload hint), `LDREX`/`STREX` exclusives, **no hardware integer divide**.
 
@@ -25,7 +25,7 @@ Hardware reference: [CPU](../hardware/cpu.md). Measuring whole frames: [performa
 | --------- | -------------- | ----------- |
 | `/` and `%` by a variable | Library call (`__aeabi_idiv`, `__aeabi_uidivmod`), tens of cycles | Divide once outside the loop and multiply by the reciprocal; use shifts and masks for powers of two; keep running counters instead of computing `i % n` |
 | `double` arithmetic, double literals (`0.5`), `sqrt`, `sin` | Half-rate multiply, slow divide/sqrt, conversions; libm `double` functions | `float`, `0.5f`, `sqrtf`, `sinf`; compile with `-Wdouble-promotion` |
-| 64-bit integer division or modulo | Library call (`__aeabi_ldivmod`) | Avoid in hot code; convert ticks to time once per report. Example: a DS geometry box test that divided in 64-bit cost about 5,300 ticks per call in an Old 3DS profile, the single most expensive opcode in the port's decoder [reported: kohjoh project notes, 2026-11-13, private repository; docs/worklog/2026-11-12.md; Old 3DS log from a profiling build] |
+| 64-bit integer division or modulo | Library call (`__aeabi_ldivmod`) | Avoid in hot code; convert ticks to time once per report |
 | Random access over more than 16 KB | L1 misses go to FCRAM (no L2 on Old 3DS) | Smaller data types, structure-of-arrays for hot fields, sort or bucket work by memory locality |
 | Large lookup tables | Each lookup can miss the cache | Measure against computing the value; keep tables small |
 | Unpredictable branches in inner loops | Mispredictions | Branch-free arithmetic (conditional execution, `min`/`max`, masks), or sort data so branches go the same way in runs |
@@ -51,7 +51,7 @@ Unaligned access: the MPCore supports unaligned word and halfword loads and stor
 
 ## Instruction-cache pressure
 
-Data caches get most of the attention, but the core also has to *fetch* every instruction it runs. Each Old 3DS core has a 16 KB instruction **[cache](../../glossary.md#cache)** (**I-cache**) and nothing behind it except FCRAM, because the Old 3DS has no L2 cache. Code that executes more than 16 KB of distinct instructions per frame keeps evicting itself, and the core waits for memory instead of running.
+Data caches get most of the attention, but the core also has to *fetch* every instruction it runs. Each Old 3DS core has an instruction **[cache](../../glossary.md#cache)** (**I-cache**) inferred to be 16 KB (the cache-type register was not read; the `icachebench` step just above 16 KiB is the evidence) and nothing behind it except FCRAM, because the Old 3DS has no L2 cache. Code that executes more than about 16 KB of distinct instructions per frame keeps evicting itself, and the core waits for memory instead of running.
 
 **What is established.** DDI 0360E describes the I-cache as 4-way set-associative with 32-byte lines, virtually indexed and physically tagged, with a size of 16, 32 or 64 KB chosen when the chip is built [documented: DDI 0360E; [ARM11 MPCore internals](../hardware/arm11-mpcore.md#caches)]. That the 3DS uses 16 KB comes from Copetti's analysis, not from a register read-out on a console [reverse-engineered: Copetti, via [CPU](../hardware/cpu.md)]; an Old 3DS run of `icachebench` shows the cost step just above 16 KiB, which agrees with 16 KB without reading the size `[measured]`, [below](#icachebench-on-an-old-3ds); the G-Diffuser probe below states 16 KB for the Old 3DS as well [reported]. With no L2 on the Old 3DS, every I-cache miss goes to FCRAM.
 
@@ -69,7 +69,7 @@ Data caches get most of the attention, but the core also has to *fetch* every in
 
 Also stated on that page: the real render path measured CPI 4.34 with 43.6% of cycles stalled on instruction fetch, against about 219 KB of hot code (release v0.9.0); an I-cache miss costs about 37 cycles; and the emulator does not model the I-cache, so emulator results did not predict hardware. The page's conclusion is a design rule for its own renderer. The probe is synthetic; the page does not claim the numbers apply to other programs, and this wiki has not reproduced them.
 
-> Conflict: the review that prompted this section describes the result as CPI rising "as the active code footprint increased" but leaves out that the 16 KB point is the good case (1.06) and the jump comes between 16 and 24 KB. The source's prose around the 24 KB figure is garbled; the table value 4.10 is used here.
+> Note: the 16 KB point is the good case (1.06); the jump comes between 16 and 24 KB. The source's prose around the 24 KB figure is garbled; the table value 4.10 is used here.
 
 Do not extend the G-Diffuser numbers: one program's probe, one unit, an unstated instruction mix. This wiki's own version of the experiment has now run, with the same shape.
 
@@ -88,18 +88,18 @@ Do not extend the G-Diffuser numbers: one program's probe, one unit, an unstated
 
 - **The cliff sits just above 16 KiB.** Within a factor of 1.1 of one cycle per instruction up to 16 KiB; 2.9 at 20 KiB; 5.6 from 32 KiB. The same kind of instruction runs about 5.6 times slower when the code is 32 KiB or more than when it is a 260-byte loop (the loop's own CPI is 0.99; its instruction count differed from the 64 KiB function's by 1.6% in this first build, corrected since).
 - **A miss costs about 36.5 cycles** (stall cycles divided by miss count, 36.4-36.7 from 20 KiB up, in both sessions), about 136 ns. This is the "about 37 cycles" the G-Diffuser page states.
-- **It reproduces the G-Diffuser numbers.** CPI 1.06 / 4.10 / 5.62 at 16 / 24 / 32 KB `[reported]` against 1.10-1.15 / 4.11 / 5.60 here `[measured]`. Two independent probes agree on this console model, so the figures can be used as a planning number for straight-line code: **budget fewer than 16 KiB of distinct code per hot loop**, and expect the penalty to reach its ceiling of about 5.6 cycles per instruction once the footprint is twice that.
+- **It reproduces the G-Diffuser numbers.** CPI 1.06 / 4.10 / 5.62 at 16 / 24 / 32 KB `[reported]` against 1.10-1.15 / 4.11 / 5.60 here `[measured]`. Two independent probes agree on this console model, so the figures can be used as a planning number for straight-line code: **budget fewer than 16 KiB of distinct code per hot loop** (the step at 16 KiB is `[measured]`; the cache size itself is inferred, as above), and expect the penalty to reach its ceiling of about 5.6 cycles per instruction once the footprint is twice that.
 - **Misses rise gradually, not at once** (0.41 and 0.67 per line at 20 and 24 KiB, 1.00 from 32 KiB). A least-recently-used cache hit by a cyclic walk over more than its capacity would miss on every line immediately, so the policy is probably not LRU `[hypothesis]`; DDI 0360E lists random and round-robin replacement, and the policy was not read from the console.
-- **The New 3DS shows the same cliff with a dearer miss.** A New 2DS XL at the default 268 MHz clock (Luma3DS 13.3.3, three sessions) has the same CPI at every footprint up to 16 KiB (1.02-1.05; 1.07 at 16 KiB), 3.11 at 20 KiB, 4.45 at 24 KiB and 6.11 from 32 KiB, with the same miss counts per line. A miss costs about 40.6 cycles against 36.5 on the Old 3DS, so the plateau is 9% higher. The step position says the L1 instruction cache is 16 KiB on that model as well. Whether the L2 cache was enabled is not readable, and 804 MHz mode was not run, so how much an L2 hit softens a miss is open.
+- **The New 3DS shows the same cliff with a dearer miss.** A New 2DS XL at the default 268 MHz clock (Luma3DS 13.3.3, three sessions) has the same CPI at every footprint up to 16 KiB (1.02-1.05; 1.07 at 16 KiB), 3.11 at 20 KiB, 4.45 at 24 KiB and 6.11 from 32 KiB, with the same miss counts per line. A miss costs about 40.6 cycles against 36.5 on the Old 3DS, so the plateau is 11% higher. The step position says the L1 instruction cache is inferred to be 16 KiB on that model as well (the cache-type register was not read there either). Whether the L2 cache was enabled is not readable, and 804 MHz mode was not run, so how much an L2 hit softens a miss is open.
 - **Limits.** The code is perfectly predicted straight-line arithmetic with no data accesses: it measures instruction fetch only. A real program's penalty depends on how much of its footprint is hot, and the 16 KiB size is inferred from the step, not read from the cache-type register.
 
 
 ### Keeping the hot path small
 
-Guidance derived from the facts above and the [measured I-cache cliff](#icachebench-on-an-old-3ds) (the 16 KiB budget is `[measured]`; the individual techniques remain `[hypothesis]` until compared on a real program); each item can be tested with the I-cache-miss and fetch-stall counters (`PERFCOUNTEREVT_CORE_INST_CACHE_MISS`, `..._STALL_BY_LACK_OF_INST`; see [counters](#hardware-performance-counters)):
+Guidance derived from the facts above and the [measured I-cache cliff](#icachebench-on-an-old-3ds) (the step just above 16 KiB is `[measured]`; the 16 KiB size is inferred from it, and the individual techniques remain `[hypothesis]` until compared on a real program); each item can be tested with the I-cache-miss and fetch-stall counters (`PERFCOUNTEREVT_CORE_INST_CACHE_MISS`, `..._STALL_BY_LACK_OF_INST`; see [counters](#hardware-performance-counters)):
 
 - **Count executed bytes, not source lines.** The question is how many distinct bytes of code run between two uses of the same code. Estimate with `arm-none-eabi-nm -S --size-sort`, confirm with the counter.
-- **Force-inlining can push a hot loop over the cliff, and an emulator will not show it.** The kohjoh DS port inlined a vertex fast path into every opcode of its geometry decode loop, which grew to 14.6 KiB, close to the 16 KiB I-cache with the rest of the frame's code. Shrinking it to 2.0 KiB was invisible in Azahar (it does not model the I-cache) and was an unmeasured bet on an Old 3DS at the time of the notes. Check each hot function's size with `nm -S` after every edit [reported: kohjoh project notes, 2026-11-13, private repository; `docs/lessons.md`, `docs/status.md`]. A related result: a mixer whose loop also spilled to the stack every frame gained 18% in Azahar instruction count but an unmeasured amount on hardware, because the emulator does not charge the spills.
+- **Force-inlining can push a hot loop over the cliff, and an emulator will not show it.** Inlining a fast path into every iteration of a dispatch loop grows the hot footprint, possibly past the inferred 16 KiB I-cache once the rest of the frame's code is counted. An emulator that does not model the I-cache will not show the cost `[hypothesis]`; the cliff itself is the `[measured]` result above. Check each hot function's size with `nm -S` after every edit.
 - **Lay hot code out together.** Keep the functions of one frame stage in one translation unit built with `-ffunction-sections`; move cold paths (error handling, rare formats) out of hot functions, with `__attribute__((cold))` or into separate functions.
 - **Group by operation type instead of dispatching per element.** Looping over 1000 commands and calling a different handler for each pulls every handler through the I-cache each iteration, and a call through a pointer is a `BLX reg`, which the return stack does not predict. Bucketing commands by type and running one tight loop per type executes each handler's code once per batch. The price is a bucket pass and possibly lost ordering (draw order matters for alpha blending).
 - **Specialise the common case.** One compact path for the common case executes far fewer distinct instructions than a generic interpreter; keep the generic path as a fallback.
@@ -107,7 +107,7 @@ Guidance derived from the facts above and the [measured I-cache cliff](#icachebe
 
 ## Techniques and how to check them
 
-Each row is a candidate to *test*, not a promised speed-up. "Label" is the strongest evidence this wiki has; only the 16 KiB instruction-cache budget is `[measured]` ([above](#icachebench-on-an-old-3ds)), and none of the techniques themselves has been run on hardware.
+Each row is a candidate to *test*, not a promised speed-up. "Label" is the strongest evidence this wiki has; only the I-cache step just above 16 KiB is `[measured]` (the 16 KiB size is inferred from that step; [above](#icachebench-on-an-old-3ds)), and none of the techniques themselves has been run on hardware.
 
 | Technique | Detail | Label | How to verify |
 | --------- | ------ | ----- | ------------- |
@@ -193,7 +193,7 @@ Use `__attribute__((hot))`, `__builtin_expect` and `restrict` pointers where the
 
 The devkitPro templates build with `-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -O2 -mword-relocations` ([development workflow](../homebrew/development-workflow.md)). Before changing them:
 
-- `-O3` and aggressive inlining or unrolling increase code size, and with a 16 KB instruction cache that can make code slower [hypothesis — measure per project].
+- `-O3` and aggressive inlining or unrolling increase code size, and with an instruction cache inferred to be 16 KB that can make code slower [hypothesis — measure per project].
 - `-Os` is a reasonable choice for cold code (menus, loaders) to save memory; keep hot files at `-O2`.
 - `-ffast-math` changes results (reassociation, NaN handling); only enable it for files whose results you have tested.
 - Link-time optimisation (`-flto`) is supported by the toolchain; its effect has not been measured here.
@@ -266,7 +266,7 @@ Interpreting the numbers:
 
 ### Counters versus the system tick
 
-The two clocks are different things. `svcGetSystemTick()` counts at the fixed base rate of 268,111,856 Hz on all models and clock modes ([performance](performance.md#cpu-time-the-system-tick)); 3dbrew describes it as the CPU ticks elapsed since power-on [documented: 3dbrew SVC page]. The CP15 cycle counter (`CCNT`) counts core cycles, or every 64th cycle with `PERFCOUNTEREVT_CORE_CYCLE_COUNT_64` [documented: libctru `svc.h`; DDI 0360E §3.4.27]. So on an Old 3DS you would expect `CCNT` to advance about 1:1 with the tick. **New 3DS:** in 804 MHz mode, about 3 times faster than the tick. The Old 3DS ratio is `[measured]`: `icachebench`'s `loop_256b` control took 1,051,362 counted cycles in 3,917 µs, which is 268.4 cycles per microsecond against the tick's 268.11, so 1:1 within 0.1% (counting every cycle, not every 64th). The New 3DS ratio is a `[hypothesis]` until a run records both over the same interval; never mix the two units in one table, and convert with the measured ratio, not an assumed one.
+The two clocks are different things. `svcGetSystemTick()` counts at the fixed base rate of 268,111,856 Hz on all models and clock modes ([performance](performance.md#cpu-time-the-system-tick)); 3dbrew describes it as the CPU ticks elapsed since power-on [reverse-engineered: 3dbrew SVC page]. The CP15 cycle counter (`CCNT`) counts core cycles, or every 64th cycle with `PERFCOUNTEREVT_CORE_CYCLE_COUNT_64` [documented: libctru `svc.h`; DDI 0360E §3.4.27]. So on an Old 3DS you would expect `CCNT` to advance about 1:1 with the tick. **New 3DS:** in 804 MHz mode, about 3 times faster than the tick. The Old 3DS ratio is `[measured]`: `icachebench`'s `loop_256b` control took 1,051,362 counted cycles in 3,917 µs, which is 268.4 cycles per microsecond against the tick's 268.11, so 1:1 within 0.1% (counting every cycle, not every 64th). The New 3DS ratio is a `[hypothesis]` until a run records both over the same interval; never mix the two units in one table, and convert with the measured ratio, not an assumed one.
 
 ### Availability under Luma3DS
 
@@ -304,7 +304,6 @@ Caveats [hypothesis — to be confirmed on hardware]: the counters belong to a c
 
 ## Sources
 
-- kohjoh project notes (private repository, no public revision yet; `docs/lessons.md`, `docs/status.md`, read 2026-11-13) — hot-loop size after inlining.
 - [ARM11 MPCore Processor Technical Reference Manual, DDI 0360E](https://developer.arm.com/documentation/ddi0360/e) — pipeline (§1.7), features (§1.1), VFP throughput (§16.4, table 19-16), performance monitor registers (§3.4.27–3.4.29), SCU counters (chapter 9), unaligned access (chapter 4).
 - [libctru](https://github.com/devkitPro/libctru) — `svc.h` (`svcControlPerformanceCounter`, `PerfCounter*` enums), `source/svc.s` (SVC `0x3E`), `synchronization.h` (barriers), `source/system/syscalls.c` (FPSCR).
 - [Luma3DS](https://github.com/LumaTeam/Luma3DS) — `sysmodules/loader/source/hbldr.c` (3DSX SVC access list).

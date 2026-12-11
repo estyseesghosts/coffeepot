@@ -37,11 +37,11 @@ A game's metadata says whether it targets the new hardware. If it does, the OS e
 | Item | Old 3DS | New 3DS |
 | ---- | ------------- | --------------------------------- |
 | ARM11 cores | 2 × MP11 | 4 × MP11 |
-| ARM11 clock | 268 MHz (268,111,856 Hz ± small drift; exactly twice the ARM9 clock) | 268 MHz normally; up to 804 MHz (3×) for software that asks for it. The Home Menu runs at 804 MHz. |
-| ARM11 L1 cache (per core) | 16 KB instruction + 16 KB data, 4-way set-associative | same |
+| ARM11 clock | 268 MHz (268,111,856 Hz ± small drift; exactly twice the ARM9 clock) | 268 MHz normally; up to 804 MHz (3×) for software that asks for it. **New 3DS:** the Home Menu runs at 804 MHz. |
+| ARM11 L1 cache (per core) | 16 KB instruction + 16 KB data, 4-way set-associative [reverse-engineered: Copetti, Nintendo 3DS Architecture] | same |
 | ARM11 L2 cache | none | optional 2 MB, shared, 16-way (L2C-310 controller at physical `0x17E10000`) |
 | FPU | VFPv2 (VFP11) per core | same |
-| ARM9 | ARM946E-S, ~134 MHz (134,055,927.9 Hz) | same, with extra internal memory |
+| ARM9 | ARM946E-S, ~134 MHz (134,055,928 Hz) | same, with extra internal memory |
 | ARM7 | ARM7TDMI, DS/GBA mode only | same |
 
 The ARM9 has a [memory protection unit](../../glossary.md#mpu), 32 KB instruction and 16 KB data tightly-coupled memory (TCM). The ARM11 has an [MMU](../../glossary.md#mmu) instead. Memory sizes and maps are on the [memory page](memory.md).
@@ -50,7 +50,7 @@ The ARM9 has a [memory protection unit](../../glossary.md#mpu), 32 KB instructio
 
 **Clock tree.** `libctru` defines every clock from one base value, which pins down the exact figures: `SYSCLOCK_SOC` = 16,756,991 Hz; the system clock is 2× that (33,513,982 Hz); the SD/MMC clock is 2× the system clock; the ARM9 clock is 4× the system clock (134,055,928 Hz); the ARM11 clock is 2× the ARM9 clock (268,111,856 Hz); **New 3DS:** the ARM11 can also run at 2× (536,223,712 Hz) or 3× (804,335,568 Hz) its base clock. The same constants set the CPU tick rate (`CPU_TICKS_PER_MSEC`). A program asks for the New 3DS fast mode with `osSetSpeedupEnable`, which calls `PTMSYSM_ConfigureNew3DSCPU(3)` (clock and L2-cache bits both set; see [libctru](../homebrew/libctru.md)); guard it with a model check so the code still works on an Old 3DS.
 
-> **New 3DS:** timing note: the faster clock was measured by reading `svcGetSystemTick` around an idle loop; that counter keeps ticking at 268 MHz in the fast mode, so elapsed time can be derived. It appears to apply only to the running application's cores.
+> **New 3DS:** timing note: the faster clock was measured by reading `svcGetSystemTick` around an idle loop; that counter keeps ticking at 268 MHz in the fast mode, so elapsed time can be derived. It appears to apply only to the running application's cores. [reported: 3dbrew Hardware]
 
 ### The MP11 core (from ARM's manual)
 
@@ -105,7 +105,7 @@ ARM CoreLink DMA-330 controllers act as bus masters: **XDMA** next to the ARM9 (
 
 > **New 3DS:** the Old 3DS has only two cores, so this section does not apply to it.
 
-Core 3 is idle unless a title's metadata sets a flag that enables scheduling on it (confirmed in use by *Xenoblade Chronicles 3D* only, per Copetti). Core 4 is reserved for the software head-tracking that stabilises the 3D screen. Details of the scheduler are on the [kernel page](../software/kernel.md).
+Core 2 (0-based numbering, as in libctru) is idle unless a title's metadata sets a flag that enables scheduling on it (confirmed in use by *Xenoblade Chronicles 3D* only, per Copetti). Core 3 is reserved for the software head-tracking that stabilises the 3D screen. Details of the scheduler are on the [kernel page](../software/kernel.md).
 
 ## Homebrew notes
 
@@ -114,7 +114,7 @@ Homebrew code is ordinary ARMv6K code built with `devkitARM` (see [development w
 ## Open questions
 
 - The ARM11 distributor/timer behaviour above is from ARM's generic manual; which interrupt IDs the 3DS wires to which devices is not covered by the sources used here (see also [ARM11 MPCore internals](arm11-mpcore.md#open-questions)).
-- Exact clock-multiplier registers (**New 3DS:** only) are not documented in the sources used.
+- Exact clock-multiplier register use is documented at the register level on [peripheral control registers](peripheral-registers.md): 3dbrew lists `PDN_LGR_SOCMODE` at `0x10141300` (**New 3DS:** only), which reads zero on an Old 3DS. Which multipliers official code uses beyond 1× and 3× remains open.
 
 ## Sources
 

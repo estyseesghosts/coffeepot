@@ -17,6 +17,8 @@ Application <=> Mailbox Manager <=> System Save (Mailbox) <=> StreetPass communi
 
 ## Technical details
 
+The mailbox functions and formats below are [reverse-engineered: wwylele CEC notes]. No saved 3dbrew CEC format page was found offline (the saved Services API page lists only the `cecd:*` service names), so the format tables are unverified against 3dbrew.
+
 ### Mailbox manager functions (`cecd:u`, `cecd:s`)
 
 Notation: `[command ID] (replies) Name(params)`; each parameter or reply takes one word except `PID` (process ID descriptor, two words) and `…Buffer` (mapped buffer descriptor, two words).
@@ -60,7 +62,11 @@ Notation: `[command ID] (replies) Name(params)`; each parameter or reply takes o
     └── …
 ```
 
-### `MBoxList____`
+The type numbers in this tree are [reverse-engineered: wwylele CEC notes] and are unverified against 3dbrew, as no saved 3dbrew CEC page was found offline.
+
+### `MBoxList____` [reverse-engineered: wwylele CEC notes]
+
+> Unknown: the meaning of the fields wwylele's notes mark with "?" in the tables below — `Version?` and the `16 × 24 (?)` box-name layout in `MBoxList____`, the "private ID" and flag bytes in `MBoxInfo____`, `HMAC(?)`, Title ID 2? and Sender ID 2? in the message header, and extra-header type 5 (region?) — is not given in those notes [reverse-engineered: wwylele CEC notes].
 
 | Offset | Size | Field |
 | ------ | ---- | ----- |
@@ -69,15 +75,15 @@ Notation: `[command ID] (replies) Name(params)`; each parameter or reply takes o
 | `0x08` | 4 | Number of boxes |
 | `0x0C` | 16 × 24 (?) | Box names (16 characters each; usually 8-digit IDs padded with nulls) |
 
-### `MBoxInfo____`
+### `MBoxInfo____` [reverse-engineered: wwylele CEC notes]
 
 Magic `0x6363`; title ID (matches the box directory) at `0x04`; "private ID" at `0x08` (possibly application-chosen; `0x00000000`, `0x00000001`, `0xFFFFFFFF`, `0xAABBCCDD` and random values were observed); a 32-byte HMAC key at `0x10`; 12-byte timestamps for last access (`0x34`) and last receive (`0x44`); several unknown flag bytes.
 
-### `BoxInfo_____`
+### `BoxInfo_____` [reverse-engineered: wwylele CEC notes]
 
 A `0x20`-byte header (magic `0x6262`, file size, maximum and current box size, maximum and current message count, maximum batch size, maximum message size) followed by an array of `0x70`-byte entries, each a copy of a message header.
 
-### Message files
+### Message files [reverse-engineered: wwylele CEC notes]
 
 A message is a `0x70`-byte header, extra headers, the body and a `0x20`-byte HMAC(?). The file name is the message ID in base-64. Header fields:
 
@@ -96,7 +102,7 @@ A message is a `0x70`-byte header, extra headers, the body and a `0x20`-byte HMA
 | `0x6C`, `0x6D` | 1 + 1 | Send count, forward count |
 | `0x6E` | 2 | User data |
 
-Each extra header is a type (4), a data size (4) and the data. Types: 2 icon, 3 game name, 4 info text, 1 and 5 (region?) unknown.
+Each extra header is a type (4), a data size (4) and the data. Types: 2 icon, 3 game name, 4 info text, 1 and 5 (region?) unknown [reverse-engineered: wwylele CEC notes; unverified against 3dbrew].
 
 ## Homebrew notes
 
@@ -105,7 +111,8 @@ StreetPass stores game-controlled data that other consoles can inject, and its s
 ## Open questions
 
 - The `MBoxList____` row is given as "16 × 24" in the note while the text says 16 characters per name; whether that means 24 names of 16 bytes or 16 names of 24 bytes is not stated.
-- The 2019 StreetPass exploit claim above comes from the Hacks Guide history (MrNbaYoh, 36C3), not from the CEC note, which does not discuss security; the CEC format here is a Citra-wiki reverse-engineering and has no 3dbrew counterpart in the local mirror, so it is `[reverse-engineered]` throughout.
+- The 2019 StreetPass exploit claim above comes from the Hacks Guide history (MrNbaYoh, 36C3), not from the CEC note, which does not discuss security. The CEC format here is reverse-engineered from wwylele's notes (see the inline labels above). No saved 3dbrew CEC format page was found offline, so it is unverified against 3dbrew.
+- A draft CEC note lists additional message-header fields at `0x1C` (`? ID`, 4 bytes), `0x28` (`Message version?`, 4 bytes) and `0x2C` (`Message ID 2?`, 8 bytes) that are not in the table above. They are not added here because no saved 3dbrew CEC page was found offline to verify them. The `0x6E` user-data field in the table is likewise [reverse-engineered: wwylele CEC notes] only.
 - The meaning of `CecDataPathType` values beyond those shown is marked TODO in the source.
 - Many fields are labelled "?" (flags, second IDs, HMAC coverage).
 

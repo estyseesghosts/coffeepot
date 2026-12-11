@@ -59,11 +59,11 @@ Save data for titles on the SD card is stored under each title's `data` folder (
 
 ### Capacity
 
-Nintendo recommends cards up to 32 GB; larger cards work (2 TB has been tested) with FAT32 and a 64 KB cluster being the most compatible, but boot gets slower as capacity grows ([models](../hardware/models.md)).
+Nintendo recommends cards up to 32 GB; larger cards work (2 TB has been tested) with FAT32 and a 64 KB cluster being the most compatible, but boot gets slower as capacity grows [reported: 3dbrew Hardware; Old 3DS, firmware 11.15.0.47J; **New 3DS:** New 2DS XL, firmware 11.16.0.49J; boot time measured to the Home Menu with icons still loading, per the models page; test date not stated] ([models](../hardware/models.md)).
 
 ## Homebrew notes
 
-The SD card is user-writable, and its encryption depends on a console key (`movable.sed`), which made it a recurring [exploit](../homebrew/exploits.md) channel: in 2018 *Seedminer* showed `movable.sed` could be brute-forced from a value obtainable in userland, which let users inject crafted DSiWare onto the card; the *miner* exploit family and `bannerbomb3` build on that. Homebrew is typically loaded from the card as `.3dsx` files ([development workflow](../homebrew/development-workflow.md)).
+The SD card is user-writable, and its encryption depends on a console key (`movable.sed`), which made it a recurring [exploit](../homebrew/exploits.md) channel: in 2018 *Seedminer* showed `movable.sed` could be brute-forced from a value obtainable in userland, which let users inject crafted DSiWare onto the card; the Hacks Guide history describes Frogminer as a primary *miner exploit and `bannerbomb3` as mostly using the *miner series to complete its exploit chain [reported: Hacks Guide Wiki, *History of 3DS Hacking*]. Homebrew is typically loaded from the card as `.3dsx` files ([development workflow](../homebrew/development-workflow.md)).
 
 ## Sources
 

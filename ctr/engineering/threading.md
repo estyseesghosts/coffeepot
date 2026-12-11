@@ -28,12 +28,12 @@ Background: [kernel scheduling](../software/kernel.md#scheduling), [CPU](../hard
 2. Create **one** thread with `core_id` 1. libctru documents that, with a time limit set, "it is possible to create a single thread on this core".
 3. Without step 1, the kernel refuses application threads on core 1 (since system version 2.1) [reverse-engineered: Luma3DS `pm/source/reslimit.c`].
 
-For a `.3dsx` under Luma3DS the maximum is 89% [documented: `hbldr.c`]. How the share is applied [reverse-engineered]: in the "single" scheduling mode used for applications, core 1's time is cut into 25 ms slices; your thread gets *percent*% of each slice, system modules share (90 − *percent*)%, and 10% is left for other threads. Practical consequences:
+For a `.3dsx` under Luma3DS the maximum is 89% [documented: `hbldr.c`]. How the share is applied [reverse-engineered]: in the "single" scheduling mode used for applications, core 1's time is cut into 25 ms slices; your thread gets *percent*% of each slice, system modules share (90 − *percent*)%, and 10% is left for other threads. Luma3DS's own comments on this model warn that the durations might be off by a factor of 2, that nothing was tested, and that "single" mode is half-broken because of a kernel bug, so treat the 25 ms slice as an untested model, not a measured fact. Practical consequences:
 
 - Work handed to a core-1 thread can wait up to a slice before it starts. Use core 1 for throughput (decoding ahead, building next frame's data with a frame of slack), not for anything that must finish within a few milliseconds.
-- A large share slows the system modules your program talks to. A third-party measurement on an Old 3DS saw `DSP_FlushDataCache` rise from ~0.1 ms to 1–5 ms at 80% [measured by a third party: libctru issue #556]. Prefer the kernel's `svcFlushProcessDataCache` from code that runs while a share is active ([memory and cache](memory-and-cache.md#the-functions)), and tune the percentage by measurement.
+- A large share slows the system modules your program talks to. A third-party measurement on an Old 3DS saw `DSP_FlushDataCache` rise from ~0.1 ms to 1–5 ms at 80% [reported: libctru issue #556]. Prefer the kernel's `svcFlushProcessDataCache` from code that runs while a share is active ([memory and cache](memory-and-cache.md#the-functions)), and tune the percentage by measurement.
 
-> Conflict: how many threads fit on core 1. libctru's `thread.h` says that with `APT_SetAppCpuTimeLimit` set "it is possible to create a single thread on this core". The unpublished HeartGold/SoulSilver port notes (`old-3ds-guide-revised.md`) record a layout with **two** worker threads (display composition and geometry) on Old 3DS core 1, and flag the contradiction themselves, as "to verify on hardware: which `threadCreate` calls return non-NULL". This page follows libctru: plan for **one** application thread on core 1 on an Old 3DS, check `threadCreate` for `NULL`, and put multiple jobs on that one thread's queue. Whether a second core-1 thread can really be created is not established here.
+> Note: how many threads fit on core 1. libctru's `thread.h` says that with `APT_SetAppCpuTimeLimit` set "it is possible to create a single thread on this core". This page follows libctru: plan for **one** application thread on core 1 on an Old 3DS, check `threadCreate` for `NULL`, and put multiple jobs on that one thread's queue. With the "single" scheduling mode enabled, Luma3DS's `reslimit.c` is explicit that only one application thread is allowed to be created on core 1, so a second creation fails [reverse-engineered: Luma3DS `pm/source/reslimit.c`].
 
 Two well-known ports illustrate a common placement: the Super Mario 64 3DS port runs its audio thread on core 1 on Old 3DS and core 2 on New 3DS `[reported]` (its README, quoted [below](#when-borrowing-core-1-can-make-the-game-slower)). That is a design choice for that program, not a rule; measure your own.
 
@@ -41,11 +41,11 @@ Two well-known ports illustrate a common placement: the Super Mario 64 3DS port 
 
 The share you request is taken from the system modules, and your program depends on some of them (GPU service, DSP, file system, APT). The mechanism is `[reverse-engineered]` from Luma3DS's `pm/source/reslimit.c` comments: in the single scheduling mode applications get, core 1 is cut into 25 ms slices; your thread gets *percent*% of each slice, system modules share (90 - *percent*)%. A bigger *percent* therefore means longer waits for every system request you make. The one number this wiki has is third-party: `DSP_FlushDataCache` rose from ~0.1 ms to 1-5 ms at 80% (libctru issue #556, Old 3DS) `[reported]`. The issue is about `DSP_FlushDataCache` only; do not read it as the cost of every service.
 
-> Unknown: the review that prompted this section says 3dbrew documents this trade-off explicitly, but 3dbrew returned HTTP 403 when fetched for this update, so that wording was not checked and is not relied on. The claims above rest on the Luma3DS and libctru sources and the issue linked in Sources.
+> Unknown: 3dbrew's wording on this trade-off was not checked for this page.
 
 The trade-off is therefore: a worker on core 1 removes work from core 0, but starves services that core 0 calls. Only a total-frame-time measurement shows which wins (see [the protocol](#proving-a-worker-improves-frame-time)).
 
-One real port as a data point, `[reported]`: the G-Diffuser F-Zero X port's postmortem lists its Old 3DS layout as core 0 for the game plus **core 1 with a 30% share for audio**, and core 0 plus core 2 on a New 3DS ([source](https://hypnotize.works/gdx-3ds/postmortem/native.html), read directly; entry on scheduling, 2026). It gives no study of other percentages, so 30% is a choice, not a finding. The Super Mario 64 3DS port README (Wyatt-James) says its audio thread "runs on Core 1 on O3DS and Core 2 on N3DS" and needs Luma 10.1.1 or higher; the README does not mention `APT_SetAppCpuTimeLimit` or a percentage `[reported]`.
+One real port as a data point, `[reported]`: the G-Diffuser F-Zero X port's postmortem lists its Old 3DS layout as core 0 for the game plus **core 1 with a 30% share for audio**, and core 0 plus core 2 on a New 3DS ([source](https://hypnotize.works/gdx-3ds/postmortem/native.html), read directly; entry on scheduling, 2026). It gives no study of other percentages, so 30% is a choice, not a finding. The Super Mario 64 3DS port README (Wyatt-James) says its audio thread runs on core 1 on an Old 3DS and core 2 on a New 3DS and needs Luma 10.1.1 or higher; the README does not mention `APT_SetAppCpuTimeLimit` or a percentage `[reported]`.
 
 ### Choosing a worker workload and a percentage
 
@@ -74,7 +74,7 @@ A worker that makes the profile look better can still make the game slower. The 
 4. **Runs:** at least 5 per variant, alternating A and B, with a fresh boot noted separately.
 5. **Accept** B only if its median and p99 improve by more than the run-to-run spread of A *and* the missed-frame count does not rise *and* the output is identical. Otherwise keep A, or try a different P.
 
-[`membench`](../benchmarks/README.md#membench) already includes a variant with `APT_SetAppCpuTimeLimit(80)` to see the effect on flush cost; a scene-level worker benchmark is a [planned experiment](../benchmarks/README.md#planned-experiments), not written.
+[`membench`](../benchmarks/README.md#membench) has no built-in variant with `APT_SetAppCpuTimeLimit(80)`; the benchmark README lists that call as a variant to add by hand before a run, and it has not been run. A scene-level worker benchmark is a [planned experiment](../benchmarks/README.md#planned-experiments), not written.
 
 ### Core 2 (New 3DS only)
 
@@ -222,17 +222,17 @@ For a port that emulates a burst of scanline interrupts, measure handler executi
 
 ## Lessons from ported games
 
-- **Move GPU command recording to a worker.** SRB2 3DS has the game thread push draw packets into a ring of 8,192 slots and a worker thread issue the citro3d calls; it chooses the worker's priority by trying `0x32` upward until `threadCreate` succeeds, then raises the main thread's priority ([SRB2](case-studies/case-study-srb2-3ds.md)). **New 3DS:** that port targets only this model.
-- **Overlap the present with the next tick.** sm64ds-enhanced builds frame N on a worker (core 2, a New 3DS core) while the game thread ticks N+1; on an Old 3DS the worker is on core 0 at one priority above the game thread. It moves the bottom-screen scan (about 7 ms by its comment) to its own double-buffered worker `[documented]` ([SM64 DS](case-studies/case-study-sm64ds-enhanced.md)).
-- **A watchdog thread must outrank the thread it watches.** A spinning game thread starves a lower-priority log writer, so sm64ds-enhanced runs a watchdog one priority above the game thread that wakes once a second, reports a stall after 4 seconds and flushes the SD log itself (see [debugging](debugging.md)).
+- **Move GPU command recording to a worker.** SRB2 3DS has the game thread push draw packets into a ring of 8,192 slots and a worker thread issue the citro3d calls; it chooses the worker's priority by trying `0x32` upward until `threadCreate` succeeds, then raises the main thread's priority ([SRB2](case-studies/case-study-srb2-3ds.md)). The worker runs on core 2 on a New 3DS and on core 1 on an Old 3DS, after calling `APT_SetAppCpuTimeLimit(30)` and then `APT_SetAppCpuTimeLimit(40)` on an Old 3DS [documented: `srb2_3ds/src/nds/i_video.c`]. **New 3DS:** core 2 is the default there; the core-1 path is the Old 3DS path.
+- **Overlap the present with the next tick.** sm64ds-enhanced builds frame N on a worker (core 2, a New 3DS core) while the game thread ticks N+1; on an Old 3DS the worker is on core 0 at one priority below the game thread (`prio + 1`, a higher number and so lower priority). It moves the bottom-screen scan (about 7 ms by its comment) to its own double-buffered worker `[documented]` ([SM64 DS](case-studies/case-study-sm64ds-enhanced.md)).
+- **A watchdog thread must outrank the thread it watches.** A spinning game thread starves a lower-priority log writer, so sm64ds-enhanced runs a watchdog that wakes once a second, reports a stall after 4 seconds and flushes the SD log itself (see [debugging](debugging.md)). The watchdog priority is capped at `0x19` (`wprio = prio > 0x19 ? 0x19 : prio`), so for a game thread at `0x30` it runs at `0x19`, far above the game thread, not one step above it [documented: `watchdog3ds.cpp`].
 - **Optional audio worker.** Daedalus runs audio decoding on an 8 KB-stack worker at priority `0x18` on core 2 on a New 3DS and inline on the calling thread on an Old 3DS ([Daedalus](case-studies/case-study-daedalus-3ds.md)).
-- **Single-threaded ports exist.** Vril runs `Host_Frame` inside `aptMainLoop` on the application core and nothing else; its tree does not say whether that was the limit ([Vril](case-studies/case-study-vril-engine.md)).
+- **Vril keeps the frame on the main thread, and still creates threads.** Vril runs `Host_Frame` inside `aptMainLoop` on the application core, and it also creates an `iruserThread` (priority `0x28`, core 0) for the Circle Pad Pro and a `music_thread` (priority `0x2C`, core -2) for music [documented: `circle_pad_pro.c`, `music.c`] ([Vril](case-studies/case-study-vril-engine.md)).
 
 ## Technical details
 
 - `threadCreate` rounds the stack size up to 8 bytes (more if the TLS alignment requires) and copies initialised TLS data into the new thread's block; standard input/output streams are inherited.
 - Core-1 CPU-time limit (kernel resource limit type 9): 0 forbids application threads on core 1; 1–89 is a percentage; values of 10000 and above exempt applets; the kernel reschedules when the value is set below 90 ([kernel](../software/kernel.md#resource-limits-and-arbitration)).
-- `LightLock` and the other light primitives use `syncArbitrateAddress` → `svcArbitrateAddress` on a process-wide arbiter created by libctru.
+- `LightLock` and the other light primitives use `syncArbitrateAddress` → `svcArbitrateAddressNoTimeout` on a process-wide arbiter created by libctru (the with-timeout forms use `svcArbitrateAddress`).
 
 ## Pitfalls
 
@@ -256,4 +256,3 @@ For a port that emulates a burst of scanline interrupts, measure handler executi
 - [sm64-port (3DS branch) README](https://github.com/thearst3rd/sm64-port/blob/3ds-port/README.md) — core placement of the audio thread in a real port.
 - [Wyatt-James/sm64-3ds-port](https://github.com/Wyatt-James/sm64-3ds-port) — README fetched for this update: audio thread on core 1 (Old 3DS) / core 2 (New 3DS), Luma 10.1.1+, no mention of `APT_SetAppCpuTimeLimit`.
 - [G-Diffuser: Road to 60, All Over Again](https://hypnotize.works/gdx-3ds/postmortem/native.html) — `[reported]` Old 3DS core layout (core 1 at 30% for audio), audio-lock wait figures.
-- [3dbrew](https://www.3dbrew.org/) — cited by the review for the CPU-time-limit trade-off; unreachable (HTTP 403) when fetched, so no claim here rests on it.

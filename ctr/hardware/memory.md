@@ -1,6 +1,6 @@
 # CTR memory
 
-The 3DS has several separate pools of memory, not one big one. The main pool is 128 MB of slow-but-large RAM (**New 3DS:** 256 MB); next to it sit a few small, fast on-chip memories that hold the kernels and video data. About half of the main RAM is reserved for the operating system, so games get roughly 64 MB on an Old 3DS (**New 3DS:** up to 124 MB by default).
+The 3DS has several separate pools of memory, not one big one. The main pool is 128 MB of slow-but-large RAM (**New 3DS:** 256 MB); next to it sit a few small, fast on-chip memories that hold the kernels and video data. About half of the main RAM is reserved for the operating system, so games get roughly 64 MB on an Old 3DS (**New 3DS:** 124 MB by default, 178 MB at most in the kernel-only `APPMEMTYPE` 7).
 
 This page explains the pools and the address maps of the two big processors. How the OS hands out memory to programs is covered on the [kernel page](../software/kernel.md).
 
@@ -13,11 +13,11 @@ Both the [ARM11 and ARM9](cpu.md) see the main RAM, but each has its own private
 | Pool | Size (Old 3DS) | Who uses it | Notes |
 | ---- | ---- | ----------- | ----- |
 | **[FCRAM](../glossary.md#fcram)** (main memory) | 128 MB | Everything | A Fujitsu "Fast Cycle" DRAM variant with low random-access latency, wired to behave like DDR memory. **New 3DS:** 256 MB |
-| **[VRAM](../glossary.md#vram)** | 6 MB, inside the SoC | GPU first; framebuffers and fast textures | Split into two areas (VRAM A and B), four banks total |
+| **[VRAM](../glossary.md#vram)** | 6 MB, inside the SoC | GPU first; framebuffers and fast textures | Split into two banks, A and B, of 3 MiB each. 3dbrew's ARM11 memory table says "four banks in total" while its ARM9 table says two banks, and libctru only exposes A and B, so this page uses two banks |
 | **[AXI WRAM](../glossary.md#axi-wram)** | 512 KB | ARM11 kernel | Fast on-chip RAM reached over the AXI bus |
 | **ARM9 internal RAM** | 1 MB | ARM9 kernel and Process9 | Visible only to the ARM9. **New 3DS:** 1.5 MB |
 | **ARM9 TCM** | 32 KB code + 16 KB data | ARM9 | Tightly-coupled memory, a DS-era feature |
-| **DSP memory** | 512 KB | DSP and ARM11 | Double-buffered 256 KB halves so both sides can work at once |
+| **DSP memory** | 512 KB | DSP and ARM11 | Double-buffered 256 KB halves so both sides can work at once (Copetti, Nintendo 3DS Architecture: CPU) |
 
 The OS splits FCRAM into three **memory regions**: APPLICATION (the running game), SYSTEM (system services and applets) and BASE (kernel allocations and core modules). A game can ask for more by setting a metadata field called **APPMEMTYPE**, which makes the system reboot into a layout that skips loading the Home Menu first.
 
@@ -93,10 +93,10 @@ The ARM9 [MPU](../../glossary.md#mpu) regions below are what Kernel9 programs in
 | ------ | ------- | ---- | ---------- | ------------ |
 | 0 | `0xFFFF0000` | 32 KB | RO / none | RO / none |
 | 1 | `0x01FF8000` | 32 KB | RW / RW | RO / RO |
-| 2 | `0x08000000` | 1 MB (from 8.0.0: 2 MB) | RW / RW | RO / RO |
+| 2 | `0x08000000` | 1 MB (**New 3DS:** 2 MB from 8.0.0) | RW / RW | RO / RO |
 | 3 | `0x10000000` | 128 KB | RW / RW | none / none |
 | 4 | `0x10100000` | 512 KB | RW / RW | none / none |
-| 5 | `0x20000000` | 128 MB (from 8.0.0: 256 MB) | RW / RW | none / none |
+| 5 | `0x20000000` | 128 MB (**New 3DS:** 256 MB from 8.0.0) | RW / RW | none / none |
 | 6 | `0x08000000` | 128 KB | RW / none | RO / none |
 | 7 | `0x08020000` | 64 KB before 3.0.0-5; 32 KB from 3.0.0-5 | RW / none | RO / none |
 
@@ -192,7 +192,7 @@ The kernel's own virtual map (3dbrew documents it exactly only for the earliest 
 | `0xFF401000`, `0xFF403000`, `0xFF405000`, ... | Per-thread context pages (physical `0x27FC7000`, `0x27FC2000`, `0x27FBB000`, ... in FCRAM) | One `0x1000`-byte page per thread, every other page. See below |
 | `0xFFF00000`-`0xFFF45000` | Slab heap | |
 | `0xFFF60000`-`0xFFF8B000` | Kernel code | |
-| `0xFFFCC000`-`0xFFFDB000` | Kernel I/O mappings, one 4 KiB page each: I2C bus 2 (`0x10144000`), PDC/LCD (`0x10400000`), PDN (`0x10141000`), PXI (`0x10163000`), PAD (`0x10146000`), LCD (`0x10202000`), DSP (`0x10140000`), XDMA (`0x10200000`) | |
+| `0xFFFCC000`-`0xFFFDB000` | Kernel I/O mappings, one 4 KiB page each: I2C bus 2 (`0x10144000`), PDC/LCD (`0x10400000`), PDN (`0x10141000`), PXI (`0x10163000`), PAD (`0x10146000`), LCD (`0x10202000`), CONFIG11 (`0x10140000`), CDMA (`0x10200000`) (3dbrew's Memory layout page mislabels these two as DSP and XDMA; its IO Registers page gives CONFIG11 and CDMA) | |
 | `0xFFFEE000`-`0xFFFF0000` | MPCore private memory region / IRQ block (`0x17E00000`) | |
 | `0xFFFF0000`-`0xFFFF1000` | Exception vectors | |
 | `0xFFFF1000` | The current core's `KCoreContext` | See [kernel objects](../software/kernel-objects.md#per-core-state) |
@@ -228,11 +228,11 @@ On start-up `libctru` allocates an application heap and a linear heap from the p
 
 ### Typical VRAM use by system applets
 
-The system applets place their LCD framebuffers in VRAM (offsets from the start of VRAM). Top screen, left/right eye (240×400×3 bytes each): framebuffer 0 left `0x1E6000`-`0x22C500`, right `0x22C800`-`0x272D00`; framebuffer 1 left `0x273000`-`0x2B9500`, right `0x2B9800`-`0x2FFD00`. Bottom screen (240×320×3): `0x48F000`-`0x4C7400` and `0x4C7800`-`0x4FF800`. The "3D right first framebuffer" address stored in the LCD register is set to the left buffer when 3D is off. The system does not change these addresses when launching ordinary applications, which manage their own VRAM layout, but it clears these buffers on launch [reverse-engineered: 3dbrew Memory layout].
+The system applets place their LCD framebuffers in VRAM (offsets from the start of VRAM). Top screen, left/right eye (240×400×3 bytes each): framebuffer 0 left `0x1E6000`-`0x22C500`, right `0x22C800`-`0x272D00`; framebuffer 1 left `0x273000`-`0x2B9500`, right `0x2B9800`-`0x2FFD00` (top-screen ranges as published by 3dbrew; each published range is 0x46500 bytes, not 240x400x3 = 0x465C0, and the difference is not explained in the source). Bottom screen (240×320×3): `0x48F000`-`0x4C7400` and `0x4C7800`-`0x4FFC00` (3dbrew prints `0x4FF800` for the second range; 0x4C7800 + 240×320×3 = 0x4FFC00). The "3D right first framebuffer" address stored in the LCD register is set to the left buffer when 3D is off. The system does not change these addresses when launching ordinary applications, which manage their own VRAM layout, but it clears these buffers on launch [reverse-engineered: 3dbrew Memory layout].
 
 ## Homebrew notes
 
-Buffers shared with the GPU live in the "LINEAR"/GSP heap, which maps straight onto the start of FCRAM (see the virtual map above). Copetti notes that early [userland homebrew](../homebrew/exploits.md) could use only 64 MB of RAM, the default application region size on the Old 3DS. Today a `.3dsx` under Luma3DS inherits the current memory mode, while an installed `.cia` can request a larger one (**New 3DS:** up to the larger regions in the `APPMEMTYPE` table). Which pool to use for which buffer, how libctru splits the heaps, and when to flush the CPU cache are covered on [memory and cache](../engineering/memory-and-cache.md).
+Buffers shared with the GPU live in the "LINEAR"/GSP heap, which maps straight onto the start of FCRAM (see the virtual map above). Copetti notes that early [userland homebrew](../homebrew/exploits.md) could use only 64 MB of RAM, the default application region size on the Old 3DS. Today a `.3dsx` under Luma3DS inherits the current memory mode [documented: Luma3DS `sysmodules/loader/source/hbldr.c`], while an installed `.cia` can request a larger one (**New 3DS:** up to the larger regions in the `APPMEMTYPE` table). Which pool to use for which buffer, how libctru splits the heaps, and when to flush the CPU cache are covered on [memory and cache](../engineering/memory-and-cache.md).
 
 ## Open questions
 
@@ -249,3 +249,4 @@ Buffers shared with the GPU live in the "LINEAR"/GSP heap, which maps straight o
 - [libctru `os.h`, allocator and `allocateHeaps.c`](https://github.com/devkitPro/libctru) — virtual-region constants, VRAM bank handling, default heap split.
 - [Rodrigo Copetti, Nintendo 3DS Architecture: CPU](https://www.copetti.org/writings/consoles/nintendo-3ds/) — memory pools, FCRAM background, sizes.
 - [Copetti, Nintendo 3DS Architecture: Operating System](https://www.copetti.org/writings/consoles/nintendo-3ds/) — application memory budget and APPMEMTYPE.
+- [Luma3DS `hbldr.c` (pinned commit `1441535d222002353b79d290b6200ceab2e32cb0`)](https://github.com/LumaTeam/Luma3DS/blob/1441535d222002353b79d290b6200ceab2e32cb0/sysmodules/loader/source/hbldr.c) — `.3dsx` loader inherits the current `app_memtype`.

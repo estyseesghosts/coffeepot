@@ -11,7 +11,7 @@ This page is a map; the byte-level details of titles, tickets and metadata are o
 | **NCSD** | `.cci` (cartridge image), `.csu` (system update) | Up to 8 partitions, each an NCCH (or a firmware/other partition) | Game cards, the internal [NAND](nand-filesystem.md) |
 | **NCCH** | `.cxi` (executable), `.cfa` (data archive), `.app` (the per-console encrypted installed form), `.caa` | Code, exheader, icon, banner, logo, RomFS | Inside CCI and CIA; installed on NAND/SD |
 | **CIA** | `.cia` | A title: [TMD](title-metadata-and-tickets.md), [ticket](title-metadata-and-tickets.md#ticket-layout), certificates, and up to 65,535 NCCH contents | Downloaded/installable software |
-| **DISA** | `.sav` | A save-data container holding a FAT filesystem | [Savegames](savegames.md) |
+| **DISA** | `.sav` (extension unverified) | A save-data container holding a FAT filesystem | [Savegames](savegames.md) |
 
 An **NCCH** consists of: the **code** (ExeFS `.code`), the **exheader** (permissions and kernel capability descriptors), the **plain region** (lists SDK library add-ons), an **icon**, a **banner** (a model and a sound shown on the Home Menu), a **logo** (splash screen) and a **RomFS** (read-only filesystem for resources). Typical uses: an executable image with all of those, an e-Manual archive, a DLP child archive, an update-data archive, DLC index/data archives.
 
@@ -21,7 +21,7 @@ A **CCI** is limited to 8 NCCH files (executable image at index 0, manual at 1, 
 
 ### Layers of trust
 
-Each layer is independently signed: the NCSD header (RSA-2048/SHA-256) by Nintendo, the NCCH (RSA-2048/SHA-256) and its encryption (AES-128-CTR), and the title (TMD + ticket, RSA-2048/4096 or ECDSA). See [security architecture](security-architecture.md).
+Each layer is independently signed: the NCSD header (RSA-2048/SHA-256) by Nintendo [reported: Copetti, Anti-Piracy and Homebrew] [reverse-engineered: 3dbrew Memory layout, for the gamecard NCSD RSA-2048 modulus], the NCCH (RSA-2048/SHA-256) and its encryption (AES-128-CTR), and the title (TMD + ticket, RSA-2048/4096 or ECDSA). See [security architecture](security-architecture.md).
 
 ### Other formats listed by 3dbrew
 
@@ -64,10 +64,12 @@ Example: `makerom -f cia -o sample.cia -rsf sample.rsf -target t -elf sample.elf
 ## Open questions
 
 - The byte layout of NCSD/NCCH headers, ExeFS and RomFS is not reproduced here; it is documented on 3dbrew's NCSD/NCCH/ExeFS/RomFS pages, which are outside this source set.
+- The `.sav` extension shown for DISA is unverified in the offline sources used here; the saved 3dbrew pages name the DISA container but do not give that extension for it.
 
 ## Sources
 
 - [3dbrew: File formats category](https://www.3dbrew.org/wiki/Category:File_formats) — format list.
 - [3dbrew: Makerom](https://www.3dbrew.org/wiki/Makerom) — NCCH/CCI/CIA overview and configuration.
 - [3dbrew: Title metadata](https://www.3dbrew.org/wiki/Title_metadata) and [Ticket](https://www.3dbrew.org/wiki/Ticket) — CIA contents.
+- [3dbrew: Memory layout](https://www.3dbrew.org/wiki/Memory_layout) — gamecard NCSD RSA-2048 modulus.
 - [Rodrigo Copetti, Nintendo 3DS Architecture: Anti-Piracy and Homebrew](https://www.copetti.org/writings/consoles/nintendo-3ds/) — NCSD/NCCH chain of trust.

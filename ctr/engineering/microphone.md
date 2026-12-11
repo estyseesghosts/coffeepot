@@ -1,6 +1,6 @@
 # Recording from the microphone (MIC)
 
-The 3DS has a built-in microphone. Homebrew reads it through the **MIC** service (`mic:u`): you give it a block of memory, tell it a sample format and rate, and the service writes audio into that block in a loop while you read it out. This page shows the setup and ownership rules, a polling read loop that avoids tearing, and what is and is not known about gain, latency and the lid.
+The 3DS has a built-in microphone. Homebrew reads it through the **[MIC](../glossary.md#mic)** service (`mic:u`): you give it a block of memory, tell it a sample format and rate, and the service writes audio into that block in a loop while you read it out. This page shows the setup and ownership rules, a polling read loop that avoids tearing, and what is and is not known about gain, latency and the lid.
 
 Playing sound back is a different system: see [audio](audio.md). The microphone is available on every model.
 
@@ -11,7 +11,7 @@ Playing sound back is a different system: see [audio](audio.md). The microphone 
 
 ## The model
 
-1. You allocate a **page-aligned** buffer (`memalign(0x1000, size)`, size a multiple of 0x1000) in ordinary memory. The service shares it, so the buffer must stay valid until `micExit()`.
+1. You allocate a **page-aligned** buffer (`memalign(0x1000, size)`, size a multiple of 0x1000) in ordinary memory. `mic.h` states only the alignment rule ("Must be aligned to 0x1000 bytes" [documented: `mic.h:27`]); the size-multiple rule comes from the kernel memory-block call `micInit` uses underneath, `svcCreateMemoryBlock`, whose size must be a multiple of 0x1000 [documented: `svc.h:629`, `mic.c`]. The service shares it, so the buffer must stay valid until `micExit()`.
 2. `micInit(buffer, size)` opens `mic:u`, creates a shared-memory block from your buffer, maps it into the service, and powers the microphone on (`MICU_SetPower(true)`) [documented: `mic.c`]. It is reference counted.
 3. `MICU_StartSampling(encoding, rate, offset, size, loop)` starts recording into `buffer[offset .. offset+size)`. With `loop = true` the service wraps back to the start when it reaches the end. `size` must be at most `bufferSize - 4`; the last 4 bytes of the buffer hold the position of the most recent sample (`micGetSampleDataSize()` returns `bufferSize - 4`).
 4. `micGetLastSampleOffset()` reads that 4-byte word: the offset of the last sample written. The data between your previous read position and it is new.
@@ -49,14 +49,14 @@ Samples 16-bit signed mono at 16 364 Hz into a 16 KiB ring and prints the peak o
 #include <stdio.h>
 #include <stdlib.h>
 
-#define MIC_BUF_SIZE 0x4000u   // multiple of 0x1000; the last 4 bytes belong to the service
+#define MIC_BUF_SIZE 0x4000u   // multiple of 0x1000 (svcCreateMemoryBlock); last 4 bytes belong to the service
 
 int main(void)
 {
 	gfxInitDefault();
 	consoleInit(GFX_TOP, NULL);
 
-	u8 *buf = memalign(0x1000, MIC_BUF_SIZE);   // must be page aligned (mic.h)
+	u8 *buf = memalign(0x1000, MIC_BUF_SIZE);   // aligned to 0x1000 (mic.h); size multiple is svcCreateMemoryBlock
 	if (!buf) { printf("out of memory\n"); gfxExit(); return 1; }
 
 	Result rc = micInit(buf, MIC_BUF_SIZE);     // also powers the microphone on (mic.c)

@@ -45,7 +45,7 @@ A result is only useful if someone else could repeat it. Record:
 
 ```text
 Hypothesis:   e.g. "Flushing only the dirty vertex range instead of the whole linear heap cuts frame time."
-Console:      model (e.g. Old 3DS XL, or New 3DS), system version, Luma3DS version, SD card
+Console:      model (e.g. Old 3DS, or New 3DS), system version, Luma3DS version, SD card
 Build:        commit hash, toolchain/library versions, compiler flags, .3dsx hash
 Scene:        exact save file / input script / camera position; warm-up time
 Change:       the one variable changed between A and B
@@ -75,15 +75,15 @@ Keep baseline binaries immutable in separate output directories. Record their ha
 
 ### Rules for an emulator test harness
 
-Lessons from the kohjoh port's Azahar scripts [reported: kohjoh project notes, 2026-11-13, private repository; `docs/lessons.md`]:
+Rules for an emulator test harness `[hypothesis]` (general practice; treat each rule as a candidate to test, not as a result from any one project):
 
-- **The test owns its input.** Live keyboard input on the emulator window was combined with the scripted input and made a run diverge from its script. Ignore live input while a script runs.
-- **Run one harness at a time.** A launcher that kills the emulator on exit also killed the emulator of any other run in progress (three lost runs).
-- **Give a run an explicit end.** A launcher with no hold or screenshot list ended after about two seconds; require one.
-- **Pace as the player does.** Frame skipping was disabled while a script ran, so pacing bugs appeared only without a script; run a scripted and an unscripted pass.
+- **The test owns its input.** Ignore live input while a script runs; live keyboard input combined with scripted input can make a run diverge from its script.
+- **Run one harness at a time.** A launcher that kills the emulator on exit can also kill the emulator of any other run in progress.
+- **Give a run an explicit end.** Require a hold or screenshot list; a launcher with no end condition can stop after a couple of seconds.
+- **Pace as the player does.** Run a scripted and an unscripted pass; pacing bugs can hide while a script paces the run.
 - **After any build-system change, rerun the whole smoke set** (intro, save load, input), not just the feature you touched.
-- **Commit each verified step.** Several verified improvements sat uncommitted while riskier work piled on top; gate risky features behind a build switch so the main branch always builds and runs.
-- **Keep one tree per branch.** A shared vendored checkout carried another branch's patch; the patch checker detected missing patches but not extra ones. Re-create the checkout after switching branches.
+- **Commit each verified step.** Gate risky features behind a build switch so the main branch always builds and runs.
+- **Keep one tree per branch.** Do not share a vendored checkout between branches; a patch checker may detect missing patches but not extra ones. Re-create the checkout after switching branches.
 
 ### Integrated game-system checks
 
@@ -91,7 +91,7 @@ Individual renderer, audio and file tests do not prove the combined program work
 
 ## Benchmark record format
 
-A benchmark record has a human part (this table, filled in for a README or page) and a machine part (the lines `common/bench.h` already writes). The human table below is the shape suggested by the review that prompted it; the example values are **illustrative, not measured**.
+A benchmark record has a human part (this table, filled in for a README or page) and a machine part (the lines `common/bench.h` already writes). The human table below is the shape suggested here; the example values are **illustrative, not measured**.
 
 | Field | Meaning | Where it comes from in `bench.h` output |
 | ----- | ------- | --------------------------------------- |
@@ -109,7 +109,7 @@ A benchmark record has a human part (this table, filled in for a README or page)
 Illustrative only (not measured):
 
 ```text
-Hardware:     Old 3DS XL, system 11.17.0-50U, Luma3DS v13.5      (model is not a measured fact here)
+Hardware:     Old 3DS, system 11.17.0-50U, Luma3DS v13.5      (model is not a measured fact here)
 Target:       60 fps / 16.67 ms
 Scene:        scrolling 2D tilemap, 40 sprites (input script X)
 Variants:     citro2d | manual batch | cached chunks
@@ -123,12 +123,12 @@ Rules: one record per console and variant; keep the raw `coffeepot-<program>.csv
 
 What the first Old 3DS runs have answered, with the page that holds each answer ([New 3DS: none of these is measured](../benchmarks/README.md#hardware-runs)):
 
-- CPU write bandwidth to the heap versus the linear heap: identical, 635 MiB/s inside the 16 KB L1 data cache and about 370 MiB/s outside it ([memory and cache](memory-and-cache.md#measured-costs-old-3ds)).
-- Kernel flush versus GSP flush: 35 µs against 85-93 µs for a clean range from 16 KiB up, and flat up to 16 MiB; the GSP call costs a fixed 37-57 µs more ([memory and cache](memory-and-cache.md#measured-costs-old-3ds)).
-- `C3D_FrameEnd(0)`'s whole-linear-heap flush: about 90 µs per frame, 0.5% of the frame ([memory and cache](memory-and-cache.md#measured-costs-old-3ds)).
-- Whether the ARM11 performance counters work from a `.3dsx` under Luma3DS: yes under 13.0.2, and the cycle counter runs 1:1 with the system tick ([CPU optimisation](cpu-optimization.md#availability-under-luma3ds)).
-- How code footprint beyond 16 KB affects cycles per instruction: 1.0 up to 16 KiB, 2.9 at 20 KiB, 5.6 from 32 KiB ([CPU optimisation](cpu-optimization.md#icachebench-on-an-old-3ds)).
-- Draw-call cost in citro3d: 9.7 µs per separate draw, 1-2 µs more per state change ([GPU rendering](PICA200/gpu-rendering.md#what-a-draw-call-costs)).
+- CPU write bandwidth to the heap versus the linear heap: identical, 635 MiB/s inside the 16 KB L1 data cache and about 370 MiB/s outside it `[measured: Old 3DS, system 11.17.0-50U, Luma3DS 13.0.2]` ([memory and cache](memory-and-cache.md#measured-costs-old-3ds)).
+- Kernel flush versus GSP flush: 35 µs against 84.2-85.3 µs for a clean range from 16 KiB up, and flat up to 16 MiB; the GSP call costs a fixed 37-57 µs more `[measured: Old 3DS, system 11.17.0-50U, Luma3DS 13.0.2]` ([memory and cache](memory-and-cache.md#measured-costs-old-3ds); [benchmark README](../benchmarks/README.md#suite-runs-old-3ds-and-new-3ds)).
+- `C3D_FrameEnd(0)`'s whole-linear-heap flush: about 90 µs per frame, 0.5% of the frame `[measured: Old 3DS, system 11.17.0-50U, Luma3DS 13.0.2]` ([memory and cache](memory-and-cache.md#measured-costs-old-3ds)).
+- Whether the ARM11 performance counters work from a `.3dsx` under Luma3DS: yes under 13.0.2, and the cycle counter runs 1:1 with the system tick `[measured: Old 3DS, system 11.17.0-50U, Luma3DS 13.0.2]` ([CPU optimisation](cpu-optimization.md#availability-under-luma3ds)).
+- How code footprint beyond 16 KB affects cycles per instruction: 1.02-1.04 up to 12 KiB, 1.10-1.15 at 16 KiB, 2.9 at 20 KiB, 5.6 from 32 KiB `[measured: Old 3DS, system 11.17.0-50U, Luma3DS 13.0.2]` ([CPU optimisation](cpu-optimization.md#icachebench-on-an-old-3ds)).
+- Draw-call cost in citro3d: 9.7 µs per separate draw, 1-2 µs more per state change `[measured: Old 3DS, system 11.17.0-50U, Luma3DS 13.0.2]` ([GPU rendering](PICA200/gpu-rendering.md#what-a-draw-call-costs)).
 
 Also measured on a New 2DS XL at 268 MHz (the same shapes, dearer flushes and I-cache misses). Still unmeasured: the effect of an `APT_SetAppCpuTimeLimit` share on flush cost, anything with `osSetSpeedupEnable(true)` (804 MHz and the L2 cache), read bandwidth, and the draw-call cost for larger quads.
 
@@ -137,7 +137,7 @@ Also measured on a New 2DS XL at 268 MHz (the same shapes, dearer flushes and I-
 Four ready-to-build programs live in [`ctr/benchmarks/`](../benchmarks/README.md); a fourth, [`icachebench`](../benchmarks/README.md#icachebench), probes instruction-cache pressure by executing code of growing footprint and reporting time and (if the kernel allows) cycles and I-cache misses. The three below came first:
 
 - **`membench`** — CPU write and copy speed for the heap and the linear heap at sizes inside and outside the L1 cache, kernel versus GSP flushes of a dirty range, and the whole-linear-heap flush. Prints min / median / max microseconds over 31 runs.
-- **`flushbench`** — flush cost at 1–32 MiB, dirty versus clean ranges, GSP flush versus kernel flush versus clean-only, and `C3D_FrameEnd(0)` versus `C3D_FrameEnd(GX_CMDLIST_FLUSH)`.
+- **`flushbench`** — flush cost at 1 KiB to 32 MiB, dirty versus clean ranges, GSP flush versus kernel flush versus clean-only, and `C3D_FrameEnd(0)` versus `C3D_FrameEnd(GX_CMDLIST_FLUSH)`.
 - **`drawbench`** — CPU and GPU time per frame for N quads drawn as one batch, one draw each, and one draw each with a uniform update, a redundant texture bind, a combiner change or a texture swap.
 
 Build with `make` in each folder (or `tools/build_benchmarks.sh` for all), run with 3dslink, and record results as described in the [suite's README](../benchmarks/README.md#recording-results). For `membench`, add `APT_SetAppCpuTimeLimit(80);` to see the effect of a core-1 share on the GSP flush. **New 3DS:** add `osSetSpeedupEnable(true);` after `gfxInitDefault()` for the fast-mode variant (or build with `-DBENCH_SPEEDUP=1`); it is not needed, and does nothing, on an Old 3DS.
@@ -197,7 +197,6 @@ When you have results, add them to the relevant page with the console model, sys
 
 ## Sources
 
-- kohjoh project notes (private repository, no public revision yet; `docs/lessons.md`, `docs/testing.md`, read 2026-11-13) — emulator harness rules.
 - [3ds-examples](https://github.com/devkitPro/3ds-examples) — application template used to build the benchmark.
 - [libctru](https://github.com/devkitPro/libctru) — `os.h` (tick constants), `svc.h`, `services/gspgpu.h`, `services/apt.h`, `allocator/linear.h`, `gfx.h` (wide mode on the original 2DS).
 - [citro3d](https://github.com/devkitPro/citro3d) — `source/renderqueue.c` (the whole-heap flush the benchmark reproduces).

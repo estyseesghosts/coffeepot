@@ -29,7 +29,7 @@ Every class has a 5-byte token: a pointer to the class name string (offset `0x0`
 | `0x65` | `KClientPort` | `0x68` | `KCodeSet` |
 | `0x70` | `KSession` | `0x8D` | `KThread` |
 
-The two 3dbrew sources agree on every value. Luma3DS reads the token through `GetClassToken` on kernels whose minor version is 46 or higher and, on older kernels, takes the low byte of what `GetClassName` returns instead [documented: Luma3DS `kernel.h`]. Which retail firmware versions that corresponds to is not stated in the sources.
+3dbrew's `KClassToken` page and Luma3DS's `TOKEN_*` enum agree on every value [reverse-engineered: 3dbrew KClassToken; documented: Luma3DS `kernel.h`]. For the class name, Luma3DS's `classNameOfAutoObject` uses `GetClassToken` on kernels whose minor version is 46 or higher (taking `tok.name`) and, on older kernels, returns `GetClassName` directly, with no low-byte step; `kernel.h` marks `GetClassToken` ">= 9.0 only" and `GetClassName` "< 9.0 only" [documented: Luma3DS `kernel.h`]. (Luma3DS's separate handle-creation helper does take the low byte of the `GetClassName` pointer as the token on older kernels.) Which retail firmware versions minor version 46 corresponds to is not stated in the sources.
 
 ### Base structures
 

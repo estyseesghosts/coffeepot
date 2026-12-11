@@ -63,7 +63,7 @@ A citro3d draw is not free even if the GPU is idle. Calling `C3D_DrawArrays`, `C
 | Combiner (`C3D_TexEnv*`), depth/blend/alpha (`C3D_DepthTest`, `C3D_AlphaBlend`, `C3D_AlphaTest`, …) | Only the changed stages/state | Cheap per change; still group by material |
 | The draw itself | Primitive config, vertex count, offset, kick | Fewer, larger draws |
 
-`[measured]` on an Old 3DS (2011 unit, system 11.17.0-50U, Luma3DS 13.0.2, citro3d 1.7.1; [`drawbench`](../../benchmarks/README.md#drawbench), 1000 4x4-pixel quads per frame, two sessions within 0.01 ms; **New 3DS:** not measured). CPU time per frame for recording plus `C3D_FrameEnd`, and the difference from one `C3D_DrawArrays` call per quad:
+`[measured]` on an Old 3DS (2011 unit, system 11.17.0-50U, Luma3DS 13.0.2, citro3d 1.7.1; [`drawbench`](../../benchmarks/README.md#drawbench), 1000 4x4-pixel quads per frame, two sessions differing by at most 0.012 ms; **New 3DS:** this standalone table was not run there, but the later suite sweep below was run on a New 2DS XL at the default 268 MHz clock). CPU time per frame for recording plus `C3D_FrameEnd`, and the difference from one `C3D_DrawArrays` call per quad:
 
 | Variant (1000 quads) | CPU time per frame | Extra per quad | Command buffer per quad |
 | -------------------- | ------------------ | -------------- | ----------------------- |
@@ -93,9 +93,9 @@ The practical rule: **one draw per material, not per object**. Put many objects 
 
 The vertex shader units do 4-wide math on 24-bit floats in parallel with the CPU. Transforming vertices on the CPU and uploading screen positions every frame wastes the 268 MHz CPU on what the GPU does for free; upload object-space vertices once and pass the matrix as a uniform. A geometry shader can expand one point into a quad (sprites, particles — see `graphics/gpu/geoshader`, `particles`, `gpusprites`), trading vertex-buffer size for shader time.
 
-### Measured GPU cost of triangles and fill (provisional, one configuration)
+### Measured GPU cost of triangles and fill (superseded v0.3-v0.6 figures, one configuration)
 
-From [PICA Lab](../../benchmarks/pica-lab/README.md), one Old 3DS, firmware 023A0000 `[measured]`, **provisional**: these P3D times were read with the harness's pre-v0.7 synchronisation, which did not check that a sample belonged to its frame ([timer caveats](../performance.md#reliability-of-gpu-timers-measured)); they are historical observations pending a corrected hardware rerun. Medians within ±2 µs over runs 003-005.
+From [PICA Lab](../../benchmarks/pica-lab/README.md), one Old 3DS, firmware 023A0000, CFW unknown `[measured]`, **superseded**: these are v0.3-v0.6 P3D times, read with the harness's pre-v0.7 synchronisation, which did not check that a sample belonged to its frame ([timer caveats](../performance.md#reliability-of-gpu-timers-measured); PICA Lab `STATE-LOG-2026-11-13.md` marks the v0.6 timing superseded). They are historical observations pending a corrected rerun; v0.7, which fixes the synchronisation, has not run on hardware (PICA Lab README). Medians within ±2 µs over runs 003-005.
 
 The configuration is narrow, and the figures describe only it: a 256x256 RGBA8 offscreen target, a 9-instruction vertex shader (a 4x4 position transform and a colour pass-through), float positions only (12-byte vertices) with the colour as a fixed attribute, white through one combiner stage (`GPU_REPLACE`), no texture, depth test off, blending off (`GPU_ONE`, `GPU_ZERO`), no stereo, non-overlapping 9x9-pixel right triangles or full-target quads.
 
@@ -104,13 +104,13 @@ The configuration is narrow, and the figures describe only it: a 256x256 RGBA8 o
 | 192 / 768 / 3072 triangles (9x9 px) | 92 / 422 / 1746 µs |
 | 1 / 16 full-target quads (65,536 px each) | 301 µs / 5.06 ms |
 
-The provisional estimate in that configuration was about 0.575 µs per 9x9-pixel triangle, and about 4.8 ns per pixel for full-target quads (equivalent to roughly 207 Mpixel/s). **This is not a general PICA200 fill rate.** Texturing, blending, depth and stencil tests, more combiner stages, other colour formats and a full-screen target were not measured, and each may change it. Triangle cost is not simply per-triangle either: 3-4 pixel-leg triangles measured about 0.14 µs each and 47.6 ns per pixel, falling to 4.4 ns per pixel at 64-pixel legs, and a linear `p3d = c + a*tris + b*pixels` fit (runs 009-011, reproduced in 015) left residuals up to ±100 µs. The split of the 0.575 µs into fill and setup is an estimate.
+The superseded estimate in that configuration was about 0.575 µs per 9x9-pixel triangle, and about 4.8 ns per pixel for full-target quads (equivalent to roughly 207 Mpixel/s). **This is not a general PICA200 fill rate.** Texturing, blending, depth and stencil tests, more combiner stages, other colour formats and a full-screen target were not measured, and each may change it. Triangle cost is not simply per-triangle either: 3-4 pixel-leg triangles measured about 0.14 µs each and 47.6 ns per pixel, falling to 4.4 ns per pixel at 64-pixel legs, and a linear `p3d = c + a*tris + b*pixels` fit (runs 009-011, reproduced in 015) left residuals up to ±100 µs. The split of the 0.575 µs into fill and setup is an estimate.
 
 ## Textures
 
 - Dimensions are powers of two from 8 to 1024 per side ([picasso and citro3d](../../homebrew/picasso-and-citro3d.md#citro3d-gpu-library)); data is stored **tiled** in 8×8 blocks, not in rows — use `tex3ds` to convert at build time ([asset pipeline](asset-pipeline.md)).
 - Load `.t3x` files with `Tex3DS_TextureImport` (from memory), `Tex3DS_TextureImportStdio` or `Tex3DS_TextureImportFD` (from a file); the last argument chooses VRAM instead of linear memory. For atlases, `Tex3DS_GetSubTexture` returns per-image coordinates.
-- Pick the smallest format that looks right: RGB565 for opaque art, RGBA5551 for cut-out sprites, RGBA4 for soft alpha, LA8/L8/A8/LA4/L4/A4 for masks, fonts and lightmaps, **ETC1/ETC1A4** (compressed, 4 or 8 bits per pixel) for photographic and large textures. RGBA8 is four times the memory and bandwidth of a 4-bit ETC1 texture. ETC1 is lossy: not for pixel art.
+- Pick the smallest format that looks right: RGB565 for opaque art, RGBA5551 for cut-out sprites, RGBA4 for soft alpha, LA8/L8/A8/LA4/L4/A4 for masks, fonts and lightmaps, **ETC1/ETC1A4** (compressed, 4 or 8 bits per pixel) for photographic and large textures. RGBA8 is eight times the memory and bandwidth of a 4-bit ETC1 texture (32 bits per pixel against 4). ETC1 is lossy: not for pixel art.
 - Mipmaps (`tex3ds -m`, `C3D_TexInitMipmap`) cost a third more memory but reduce texture-cache misses for minified textures.
 - Three units sample ordinary textures (units 0–2); unit 0 also does cube, shadow and projection textures; unit 3 is procedural ([GPU](../../hardware/gpu.md#summary)).
 
@@ -224,7 +224,7 @@ To compare two strategies on the same scene, record for each: draw calls per fra
 - `C3D_RenderTargetClear` → `C3D_FrameBufClear` → `GX_MemoryFill` on colour and depth buffers (the PSC0/PSC1 fill units).
 
 - Colour-buffer pixel sizes written by `C3Di_FrameBufBind`: 4 bytes for RGBA8, 3 for RGB8, 2 for the 16-bit formats; depth buffers 2, 3 or 4 bytes (`framebuffer.c`). The register encoding is on [GPU internal registers](../../hardware/gpu-internal-registers.md#framebuffer-gas-and-shadow-registers-0x100-0x130).
-- Indexed drawing only saves vertex bytes when many triangles share *identical* post-transform vertices (same position, texture coordinates, colour and material). A port that had to expand each triangle with per-corner data found `C3D_DrawElements` copied as many vertex bytes as `C3D_DrawArrays` plus the index bytes `[hypothesis]`: one observation from the user's unpublished HG/SS port notes (source: `hgss_pica200_implementers_guide`), not independently measured; settle it with `drawbench` on an Old 3DS and a New 3DS.
+- Indexed drawing only saves vertex bytes when many triangles share *identical* post-transform vertices (same position, texture coordinates, colour and material). A port that had to expand each triangle with per-corner data found `C3D_DrawElements` copied as many vertex bytes as `C3D_DrawArrays` plus the index bytes `[hypothesis]`: not independently measured; settle it with `drawbench` on an Old 3DS and a New 3DS.
 
 ## Pitfalls
 
@@ -237,7 +237,7 @@ To compare two strategies on the same scene, record for each: draw calls per fra
 ## Open questions
 
 - Draw-call CPU cost in citro3d per state change: measured on an Old 3DS and a New 2DS XL at 268 MHz over 125-4096 quads ([above](#what-a-draw-call-costs)); **New 3DS at 804 MHz:** not measured, and the dependence on quad size and shader is not established.
-- Fill-rate figures for RGBA8 vs RGB565 targets and for each texture format, with and without the texture cache warm. The only hardware fill figure so far is the untextured, unblended [PICA Lab estimate](#measured-gpu-cost-of-triangles-and-fill-provisional-one-configuration), pending its v0.7 re-run.
+- Fill-rate figures for RGBA8 vs RGB565 targets and for each texture format, with and without the texture cache warm. The only hardware fill figure so far is the untextured, unblended [PICA Lab estimate](#measured-gpu-cost-of-triangles-and-fill-superseded-v03-v06-figures-one-configuration), pending its v0.7 re-run.
 - Whether placing static textures in VRAM gives a measurable speed-up over linear FCRAM for typical scenes.
 
 ## Sources

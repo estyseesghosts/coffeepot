@@ -15,7 +15,7 @@ The 3DS **[GPU](../../../glossary.md#gpu)** is the **[PICA200](../../glossary.md
 
 ## Engine and render approach
 
-`gfx_pc.c` walks each display list on the CPU — transforming vertices, computing lighting, packing a 26-float vertex buffer (256 triangles per flush) — then `gfx_citro3d.c` rewrites each vertex into a 10-float hardware format for `C3D_DrawArrays`. The vertex shader is three `mov` instructions, so the ARM11 does all geometry work every frame. Combiner modes become precomputed PICA200 **[texture-combiner (TEV)](../../glossary.md#tev)** states in a 64-entry pool.
+`gfx_pc.c` walks each display list on the CPU — transforming vertices, computing lighting, packing a 26-float vertex buffer (256 triangles per flush) — then `gfx_citro3d.c` rewrites each vertex into a 10-float hardware format for `C3D_DrawArrays`. The vertex shader is four `mov` instructions (`mov outpos`, `mov outtc0`, `mov outtc1`, `mov outclr`), so the ARM11 does all geometry work every frame. Combiner modes become precomputed PICA200 **[texture-combiner (TEV)](../../glossary.md#tev)** states in a 64-entry pool.
 
 `produce_one_frame` runs graphics, logic and audio back-to-back on a single **[thread](../../../glossary.md#thread)**: `C3D_FRAME_SYNCDRAW` plus a vblank wait when GPU time is under 16.6 ms. No frame skip, no render thread, no profiling — the time function returns `0.0`, `printf` is compiled out. Audio drives the **[DSP](../../../glossary.md#dsp)** via ndsp (32 kHz stereo 16-bit, four DMA buffers), synthesized inline each frame — unlike the newer port's second-core audio (**New 3DS:** core 2).
 
@@ -60,5 +60,5 @@ Fixes are `[hypothesis]` until measured.
 
 ## Sources
 
-- [sm64-port/sm64_3ds](https://github.com/sm64-port/sm64_3ds) commit `0a82ae2` (2020-08-03): `src/pc/gfx/gfx_citro3d.c`, `gfx_3ds.c` (`C3D_FRAME_SYNCDRAW` at line 128), `shader.v.pica` (three `mov` instructions), `gfx_pc.c` (`MAX_BUFFERED 256`, 26 floats per vertex), `src/pc/pc_main.c` (pool at line 136), `src/pc/audio/audio_3ds.c`, `Makefile`, `README.md`.
+- [sm64-port/sm64_3ds](https://github.com/sm64-port/sm64_3ds) commit `0a82ae2` (2020-08-03): `src/pc/gfx/gfx_citro3d.c`, `gfx_3ds.c` (`C3D_FRAME_SYNCDRAW` at line 128), `shader.v.pica` (four `mov` instructions: `mov outpos`, `mov outtc0`, `mov outtc1`, `mov outclr`), `gfx_pc.c` (`MAX_BUFFERED 256`, 26 floats per vertex), `src/pc/pc_main.c` (pool at line 136), `src/pc/audio/audio_3ds.c`, `Makefile`, `README.md`.
 - [Case studies: three large 3DS ports](case-studies-ports.md) — the newer SM64 figures contrasted here.

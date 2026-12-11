@@ -4,11 +4,11 @@ A native 3DS port of Super Mario 64 DS — the DS game, not the N64 one, and not
 
 ## Before you start
 
-- Source: [ethanseagull/sm64ds-enhanced](https://github.com/ethanseagull/sm64ds-enhanced) commit `3f6dbc1` (2026-11-08; see [source versions](../source-versions.md)). Port facts are `[documented]` in the file named; timings that appear only in code comments are `[reported]`. Coffeepot ran nothing. The author's emulator (Azahar) is mentioned in the code as not enforcing console memory limits (`early_io.cpp`), so emulator behaviour is not evidence of fit.
+- Source: [mirusu400/sm64ds-enhanced](https://github.com/mirusu400/sm64ds-enhanced) commit `3f6dbc1` (2026-11-08; see [source versions](../source-versions.md)). Port facts are `[documented]` in the file named; timings that appear only in code comments are `[reported]`. Coffeepot ran nothing. The author's emulator (Azahar) is mentioned in the code as not enforcing console memory limits (`early_io.cpp`), so emulator behaviour is not evidence of fit.
 - Old 3DS is the default; **New 3DS:** differences follow. `--option console=old` bakes Old 3DS defaults in.
 - Companion pages: [porting](../porting.md), [performance](../performance.md), [memory and cache](../memory-and-cache.md), [threading](../threading.md), [GPU rendering](../PICA200/gpu-rendering.md).
 
-Jargon: the **[ARM11](../../glossary.md#arm11)** is the 3DS CPU (two cores; **New 3DS:** four); **[FCRAM](../../glossary.md#fcram)** is main memory (~64 MB for games; **New 3DS:** up to 124 MB); the **[linear heap](../../glossary.md#linear-heap)** is contiguous GPU-readable memory; **[PICA200](../../glossary.md#pica200)** is the 3DS GPU; a **[draw call](../../glossary.md#draw-call)** draws triangles with the current state.
+Jargon: the **[ARM11](../../glossary.md#arm11)** is the 3DS CPU (two cores; **New 3DS:** four); **[FCRAM](../../glossary.md#fcram)** is main memory (~64 MB for games; **New 3DS:** 124 MB by default, 178 MB maximum in kernel-only `APPMEMTYPE` 7); the **[linear heap](../../glossary.md#linear-heap)** is contiguous GPU-readable memory; **[PICA200](../../glossary.md#pica200)** is the 3DS GPU; a **[draw call](../../glossary.md#draw-call)** draws triangles with the current state.
 
 ## What makes it tick: the DS geometry engine replayed on the PICA200
 
@@ -28,11 +28,11 @@ Anti-aliasing renders the scene 2x and averages down on resolve (~1 MB plus 0.8 
 
 ## Streaming and draw distance on FCRAM budgets
 
-No city to stream, but the port still budgets like one. Assets arrive via manifest and `files_pack.cpp`, reading files up to 1 MB whole on open `[documented]`. A New 3DS launch sees ~110 MB free, while libctru's default 24/24 MB split leaves too little heap on Old 3DS, so `early_io.cpp` installs its own split with a `kOldLinear` linear heap for GPU use, capping emulator tests at retail 64 MB (`game3ds_old_budget`) `[documented]`. Every scene change frees caches, decoded textures and waves - else 1-2 MB leak per scene (`main_game.cpp`) `[documented]`. Draw distance stays fixed by DS design (fog, far clip as uniforms): a longer far plane would grow buffers, overdraw and residency against 64 MB `[hypothesis]`.
+No city to stream, but the port still budgets like one. Assets arrive via manifest and `files_pack.cpp`, reading files up to 1 MB whole on open `[documented]`. A New 3DS launch sees ~110 MB free (`early_io.cpp` comment, unconfirmed on hardware) `[reported]`, while libctru's default split (half the free region to each heap, application heap capped at 24 MiB, linear heap capped at 32 MiB) leaves too little heap on Old 3DS, so `early_io.cpp` installs its own split with a `kOldLinear` linear heap for GPU use, capping emulator tests at retail 64 MB (`game3ds_old_budget`) `[documented]`. Every scene change frees caches, decoded textures and waves - else 1-2 MB leak per scene (`main_game.cpp`) `[documented]`. Draw distance stays fixed by DS design (fog, far clip as uniforms): a longer far plane would grow buffers, overdraw and residency against 64 MB `[hypothesis]`.
 
 ## Technical details
 
-- Present worker: 64 KB stack; waits named in `g_card3ds_wait` for the watchdog `[documented]`.
+- Present worker: 64 KB stack (`card3ds.cpp` `threadCreate(..., 64 * 1024, ...)`), unconfirmed on hardware; waits named in `g_card3ds_wait` for the watchdog `[documented]`.
 - Sub-screen worker: two linear buffers; skips the 192 KB copy; 30 Hz screens halve scans when joins lag `[documented]`.
 - Slow-frame log 250 ms; counters 55/28; stereo hysteresis 0.03; boot trace to `sdmc:/sm64ds3ds/game3ds_early.log` `[documented]`.
 
@@ -43,7 +43,7 @@ No city to stream, but the port still budgets like one. Assets arrive via manife
 | 1-2 MB lost per scene | Textures, waves survive | Free caches, textures, waves at scene end |
 | Bottom scan ~7 ms inline | Scan-out on game thread | Worker with double buffers; join before compositor |
 | GPU record path draws nothing | Record too big | `record_fits`, else CPU triangles |
-| Heap exhaustion only on Old 3DS | Default 24/24 MB split | Custom split, sized linear heap, test at 64 MB |
+| Heap exhaustion only on Old 3DS | Default libctru split (half each, application heap capped at 24 MiB, linear heap capped at 32 MiB) | Custom split, sized linear heap, test at 64 MB |
 | Log stops in a hang, music plays | Spinner starves log writer | Watchdog above game priority, own SD flush |
 | Pressure to extend draw distance | Budgets fixed together | Keep DS fog, far clip |
 
@@ -54,5 +54,5 @@ No city to stream, but the port still budgets like one. Assets arrive via manife
 
 ## Sources
 
-- [ethanseagull/sm64ds-enhanced](https://github.com/ethanseagull/sm64ds-enhanced) commit `3f6dbc1` (2026-11-08): `README.md`, `docs/BUILDING.md`, `port3ds/src/` (`card3ds.cpp`, `gpu3ds.cpp`, `gpu3ds.h`), `port3ds/game/` (`main_game.cpp` dry-frame pacing near line 1236, `early_io.cpp` heap split near line 60, `watchdog3ds.cpp`, `options3ds.cpp`), `port3ds/shaders/gx_rec.v.pica`.
+- [mirusu400/sm64ds-enhanced](https://github.com/mirusu400/sm64ds-enhanced) commit `3f6dbc1` (2026-11-08): `README.md`, `docs/BUILDING.md`, `port3ds/src/` (`card3ds.cpp`, `gpu3ds.cpp`, `gpu3ds.h`), `port3ds/game/` (`main_game.cpp` dry-frame pacing near line 1236, `early_io.cpp` heap split near line 60, `watchdog3ds.cpp`, `options3ds.cpp`), `port3ds/shaders/gx_rec.v.pica`.
 - [CTR CPU](../../hardware/cpu.md), [CTR memory](../../hardware/memory.md).

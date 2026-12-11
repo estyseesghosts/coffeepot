@@ -25,12 +25,12 @@ A system update does not replace the whole system: it installs new versions of o
 | 2.2.0-X | all regions together | `NATIVE_FIRM` v4595 | ErrDisp v2048, Home Menu v3075, Friend List v2051, about a dozen modules (including `NS` v2048), DS cartridge whitelist |
 | 3.0.0-5 | USA, JPN, EUR | `NATIVE_FIRM` v5647, `SAFE_MODE_FIRM` v5632, `TWL_FIRM` v2565, `AGB_FIRM` v519 | A large update: many applications, applets and modules, `0004009B` shared archives (region manifest v2050, error strings, eula) and all four firmware images |
 | 3.0.0-6 | USA, JPN, EUR | none | Only a few applications and `NVer` |
-| 4.0.0-7 | adds CHN and KOR | `NATIVE_FIRM` v6677, `TWL_FIRM` v4625, `AGB_FIRM` v2576 | Chinese and Korean titles first appear (system data archive `0004001B00010002`, fonts, dictionary archives); region manifest v3072 |
+| 4.0.0-7 | adds CHN and KOR | `NATIVE_FIRM` v6677, `TWL_FIRM` v4625, `AGB_FIRM` v2576 | Chinese and Korean titles appear in this numbered update (system data archive `0004001B00010002`, fonts, dictionary archives); region manifest v3072. A separate China-only update (17 October 2012, CHN System Settings v1024) is listed below with no version number, so this table does not establish that it came after 4.0.0-7 |
 | 4.1.0-8 | adds TWN | `NATIVE_FIRM` v7712 | Taiwanese titles; most modules re-listed for TWN |
 | 4.2.0-9 | all six regions | none | Mostly per-region applets, shared data archives and `NVer`/`CVer` |
 | 4.3.0-10 | all six regions | none | NGWord and Nintendo Zone hotspot data archives (v4096), DS whitelist |
 | 4.4.0-10 | all six regions | `TWL_FIRM` v5681 | Hotspot data, DS whitelist, CHN/KOR/TWN StreetPass Mii Plaza v4096 |
-| China-only, 17 October 2012 | CHN | none | One system-application title (System Settings, v1024) |
+| China-only, 17 October 2012 | CHN | none | One system-application title (`0004001000026000` System Settings, v1024) [reverse-engineered: 3dbrew Update Data]. 3dbrew lists it between 4.4.0-10 and 4.5.0-10 and gives it no system version number, so its place in the numbered sequence relative to 4.0.0-7 is not established there |
 | 4.5.0-10 | all six regions | `TWL_FIRM` v6704 | Hotspot data, whitelist, one CHN applet |
 | 5.0.0-11 | all six regions | `NATIVE_FIRM` v8758 | A large update: many applets, modules and archives (hotspot v7169, NGWord v5120) |
 

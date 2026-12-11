@@ -1,8 +1,8 @@
 # CTR GPU internal registers (field reference)
 
-The 3DS [GPU](gpu.md) is controlled by about 700 small "registers" that are never touched directly by games. Instead a program records register writes in a **[command list](../glossary.md#command-list)** and the GPU replays them. This page is the lookup table for what each of those internal registers does, bit by bit: culling, textures, colour combiners, blending, lighting, vertex input and the shader processors. It is meant for people writing drivers, emulators, command-list tools or low-level graphics code. Most homebrew never needs it, because `citro3d` writes these registers for you.
+The 3DS [GPU](gpu.md) is controlled by hundreds of small internal registers (ids `0x000`–`0x2FF` in 3dbrew's map) that are never touched directly by games. Instead a program records register writes in a **[command list](../glossary.md#command-list)** and the GPU replays them. This page is the lookup table for what each of those internal registers does, bit by bit: culling, textures, colour combiners, blending, lighting, vertex input and the shader processors. It is meant for people writing drivers, emulators, command-list tools or low-level graphics code. Most homebrew never needs it, because `citro3d` writes these registers for you.
 
-Everything here is a **register of the PICA200**, the GPU in the Old 3DS and the New 3DS alike. The sources do not say on which console model the behaviours were observed; see the unknown below.
+Everything here is a **register of the PICA200**. The sources do not say on which console model the behaviours were observed; see the unknown below.
 
 > Unknown: 3dbrew's GPU register pages do not state which console model each behaviour was tested on. Nothing in them marks a register as New 3DS-specific, and the external register `0x10400000` "new model" bit ([external registers](gpu-external-registers.md#map)) is the only model flag the pages mention. Running a register test on an Old 3DS and a New 3DS would settle it.
 
@@ -142,7 +142,7 @@ The model of the feature is on [shading features](gpu-shading-features.md#proced
 | Colour | 256 | bits 0-7 R, 8-15 G, 16-23 B, 24-31 A |
 | Colour difference | 256 | four signed bytes: half of the R, G, B, A difference between this and the next colour entry |
 
-citro3d's defaults for the unknown parts of `PROCTEX4`/`PROCTEX5` are `0x60` and `0xE0C080` (`proctex.c`, `C3D_ProcTexInit`) `[documented: citro3d proctex.c]`.
+citro3d's defaults for the unknown parts of `PROCTEX4`/`PROCTEX5` are `0x60` and `0xE0C080` (`proctex.c`, `C3D_ProcTexInit`) [`documented`: citro3d `proctex.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/proctex.c).
 
 ### Colour combiner (TexEnv) registers (`0x0C0-0x0FD`)
 
@@ -158,7 +158,7 @@ Six stages. Stages 0-3 start at `0x0C0 + 8*n`; stages 4 and 5 start at `0x0F0` a
 
 | Id | Register | Fields |
 | -- | -------- | ------ |
-| `0x0E0` | `TEXENV_UPDATE_BUFFER` | shared by fog/gas mode and combiner buffer inputs. Bits 0-2 fog mode (0 off, 1 linear, 5 fog, 7 gas); bit 3 shading density source (0 plain, 1 depth); bits 8-11 stage 1-4 RGB buffer input, bits 12-15 stage 1-4 alpha buffer input (0 previous buffer, 1 previous); bit 16 Z flip. Buffer inputs are typically written with write mask `0x2`, fog/gas mode with mask `0x5` |
+| `0x0E0` | `TEXENV_UPDATE_BUFFER` | shared by fog/gas mode and combiner buffer inputs. Bits 0-2 fog mode (0 off, 1 linear, 5 fog, 7 gas); bit 3 shading density source (0 plain, 1 depth); bits 8-11 stage 1-4 RGB buffer input, bits 12-15 stage 1-4 alpha buffer input (0 previous buffer, 1 previous); bit 16 Z flip. 3dbrew describes buffer inputs as typically written with write mask `0x2` and fog/gas mode with mask `0x5`; citro3d instead writes the whole word with mask `0x7` ([`base.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/base.c), `GPUCMD_AddMaskedWrite(GPUREG_TEXENV_UPDATE_BUFFER, 0x7, ...)`) |
 | `0x0FD` | `TEXENV_BUFFER_COLOR` | buffer colour R, G, B, A bytes |
 | `0x0E1` | `FOG_COLOR` | bits 0-7 R, 8-15 G, 16-23 B |
 | `0x0E2`, `0x0E3` | `FOG_LINEAR_SLOPE`, `_OFFSET` | `fixed1.4.11` two's complement. Linear fog (mode 1): f = clamp(slope * depth + offset, 0, 1), depth being the depth-map output (1 - depth with Z flip); RGB = f * colour + (1 - f) * `FOG_COLOR`, alpha unchanged; the fog LUT is not used; about 8 bits of precision. No effect in other fog modes |
@@ -315,7 +315,8 @@ Geometry shader (GSH) ids are `0x280` onward, vertex shader (VSH) ids `0x2B0` on
 | ------ | ----------------- | ------ |
 | `0x2B0` (`0x280`) | `BOOLUNIFORM` | bits 0-15 boolean registers b0-b15; bits 16-31 = `0x7FFF` |
 | `0x2B1-0x2B4` (`0x281-0x284`) | `INTUNIFORM_I0-I3` | four bytes X, Y, Z, W |
-| `0x2B9` (`0x289`) | `INPUTBUFFER_CONFIG` | bits 0-3 input attributes - 1; bits 8-15 use reserved subdivision (always 0 for vertex shaders); bits 24-31 use geometry shader (`0x8` use, `0xA0` don't; always `0xA0` for vertex shaders) |
+| `0x2B9` | `VSH_INPUTBUFFER_CONFIG` | bits 0-3 input attributes - 1; bits 8-15 use reserved subdivision (always 0 for vertex shaders); bits 24-31 use geometry shader (`0x8` use, `0xA0` don't; always `0xA0` for vertex shaders) |
+| `0x289` | `GSH_INPUTBUFFER_CONFIG` | bits 0-3 input attributes - 1; bits 8-15 use reserved subdivision; bits 24-31 use geometry shader (`0x8` use, `0xA0` don't) |
 | `0x2BA` (`0x28A`) | `ENTRYPOINT` | bits 0-15 entry offset in words; bits 16-31 = `0x7FFF`. The geometry register also sets the single shader unit that can be dedicated to geometry shading, even when running a vertex shader; the vertex register applies to every unit in vertex mode (all 4, or 3 when one unit is geometry) |
 | `0x2BB`, `0x2BC` (`0x28B`, `0x28C`) | `ATTRIBUTES_PERMUTATION_LOW/HIGH` | nibble n = input register index (v0-v15) that receives attribute n. LOW attributes 0-7, HIGH 8-15 |
 | `0x2BD` (`0x28D`) | `OUTMAP_MASK` | bit n enables output register on (n = 0-15). o7-o15 exist for vertex shaders only |
@@ -355,5 +356,5 @@ The decoder prints libctru's names, adding the five 3dbrew-only ids above; the o
 - [3dbrew: GPU/Internal Registers](https://www.3dbrew.org/wiki/GPU/Internal_Registers) — register list, bit fields, enumerations, LUT entry formats, shader unit registers.
 - [3dbrew: GPU/Pitfalls](https://www.3dbrew.org/wiki/GPU/Pitfalls) — output map example.
 - [3dbrew: GPU/Programming Guide](https://www.3dbrew.org/wiki/GPU/Programming_Guide) — fixed attributes, immediate mode, draw sequence.
-- citro3d `source/lightlut.c`, `proctex.c`, `fog.c`, `gas.c`, `framebuffer.c`, `immediate.c`, `effect.c` at `9f21cf7` — how the registers are actually filled.
-- libctru `include/3ds/gpu/registers.h` at `62b7c42` — alternative register names.
+- citro3d [`source/lightlut.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/lightlut.c), [`proctex.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/proctex.c), [`fog.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/fog.c), [`gas.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/gas.c), [`framebuffer.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/framebuffer.c), [`immediate.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/immediate.c), [`effect.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/effect.c) at `9f21cf7` — how the registers are actually filled.
+- libctru [`include/3ds/gpu/registers.h`](https://github.com/devkitPro/libctru/blob/62b7c42/libctru/include/3ds/gpu/registers.h) at `62b7c42` — alternative register names.

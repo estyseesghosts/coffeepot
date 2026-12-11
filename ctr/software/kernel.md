@@ -6,9 +6,9 @@ This page describes the ARM11 kernel as programs see it: processes, threads, syn
 
 ## Behavior
 
-- Every program runs as a **[process](../../glossary.md#process)** with its own address space, handle table and system-call permissions. A process can only call the system calls its **kernel capability descriptors** allow (official software copies them from its title's metadata, the *exheader*). Calling a forbidden one panics the kernel; `svcBreak` on retail kills only the calling process (`BreakReason` values: 0 PANIC, 1 ASSERT, 2 USER) [documented: 3dbrew SVC].
+- Every program runs as a **[process](../../glossary.md#process)** with its own address space, handle table and system-call permissions. A process can only call the system calls its **kernel capability descriptors** allow (official software copies them from its title's metadata, the *exheader*). Calling a forbidden one panics the kernel; `svcBreak` on retail kills only the calling process (`BreakReason` values: 0 PANIC, 1 ASSERT, 2 USER) [reverse-engineered: 3dbrew SVC].
 - Processes cannot touch each other's memory directly. When a service call passes a buffer, the kernel maps that memory into the receiving process.
-- Handles (object references) are per-process, and each process's handle table size comes from its kernel capability descriptors; a handle is meaningless in another process. `0xFFFF8001` always means "the current process" and `0xFFFF8000` "the currently running thread". The access check is done by the SVC handler against a mask stored on the process's supervisor-mode stack, initialised when the process starts. Ordinary applications normally only have SVCs up to `0x3D`, and not all of those; most of the ones they do have are never used by the application itself [documented: 3dbrew Multi-threading].
+- Handles (object references) are per-process, and each process's handle table size comes from its kernel capability descriptors; a handle is meaningless in another process. `0xFFFF8001` always means "the current process" and `0xFFFF8000` "the currently running thread". The access check is done by the SVC handler against a mask stored on the process's supervisor-mode stack, initialised when the process starts. Ordinary applications normally only have SVCs up to `0x3D`, and not all of those; most of the ones they do have are never used by the application itself [reverse-engineered: 3dbrew Multi-threading].
 - The kernel keeps no timeslices on the application core: see Scheduling below.
 - Low-level system information appears in a read-only **configuration memory** page mapped into every process (see [memory](../hardware/memory.md)).
 
@@ -49,17 +49,17 @@ The field-level layouts (`KProcess`, `KThread`, `KThreadContext`, `KCoreContext`
 
 #### Threads, priorities and cores
 
-- A lower priority number means a higher priority. Userland applications may use priorities `0x18` to `0x3F`; the main thread's priority seems to be `0x30`. `CreateThread` accepts `0x0..0x3F` and otherwise returns `0xE0E01BFD`. The stack top should be 8-byte aligned (the kernel clears the low 3 bits if it is not), and `r0` of the new thread is the `arg` parameter [documented: 3dbrew Multi-threading].
+- A lower priority number means a higher priority. Userland applications may use priorities `0x18` to `0x3F`; the main thread's priority seems to be `0x30`. `CreateThread` accepts `0x0..0x3F` and otherwise returns `0xE0E01BFD`. The stack top should be 8-byte aligned (the kernel clears the low 3 bits if it is not), and `r0` of the new thread is the `arg` parameter [reverse-engineered: 3dbrew Multi-threading].
 - The `processorid` argument of `CreateThread`: a non-negative value selects a core (0 appcore, 1 syscore on the Old 3DS), `−1` means all cores and `−2` the process's default from the exheader (usually 0 for applications, 1 for system services); games usually pass `−2`. **New 3DS:** IDs 2 and 3 are also valid. The Old 3DS kernel only checks that the value is at most 2 (so 2 is accepted but there is no third core); the New 3DS kernel requires it to be at most the core count read from the MPCore "SCU Configuration Register", and for a process outside the BASE memory region ID 2 requires the exheader kernel-flag bitmask `0x2000` and ID 3 is always refused, both with `0xD9001BEA`. Those are the only checks. Under Luma3DS on the New 3DS, application threads created for the syscore can be redirected to core 2 ([SVC reference](svc-reference.md#luma3ds-additions-and-replacements)).
 - `GetThreadInfo` always fails (it only reports whether the handle is a thread); `GetThreadContext` is stubbed; `OpenThread`, `GetThreadId` and `GetProcessIdOfThread` convert between handles and IDs.
 - Calling `CloseHandle` on a thread handle only terminates the thread if the reference count reaches zero. When a thread exits, every mutex it owns is released.
-- Cores are numbered 0–1 on the Old 3DS and 0–3 on the New 3DS. One core is always dedicated to the OS, so an application never gets 100% of both cores by default: the syscore only becomes usable after `APT_SetAppCpuTimeLimit`, and once the limit is non-zero it cannot be set back to 0. A high limit can make an application slower if it depends heavily on system services, because the system then has less syscore time [documented: 3dbrew Multi-threading].
+- Cores are numbered 0–1 on the Old 3DS and 0–3 on the New 3DS. One core is always dedicated to the OS, so an application never gets 100% of both cores by default: the syscore only becomes usable after `APT_SetAppCpuTimeLimit`, and once the limit is non-zero it cannot be set back to 0. A high limit can make an application slower if it depends heavily on system services, because the system then has less syscore time [reverse-engineered: 3dbrew Multi-threading].
 
 ### Synchronization
 
 Mutexes, semaphores, events, timers, and **address arbiters** (futex-like waits on a memory word) are kernel objects. `WaitSynchronization1/N` wait on them (`SignalAndWait` is a stub). `libctru` adds user-space helpers (critical sections without priority inheritance) described on 3dbrew's *CTR API* page. 3dbrew notes that most synchronization systems come in a normal and a "light-weight" variant.
 
-`WaitSynchronization` works on any handle whose class derives from `KSynchronizationObject`; what "ready" means depends on the class:
+`WaitSynchronization` works on any handle whose class derives from `KSynchronizationObject`; what "ready" means depends on the class [reverse-engineered: 3dbrew Multi-threading]:
 
 | Object | Wakes (and what the wait consumes) |
 | ------ | ---------------------------------- |
@@ -72,7 +72,7 @@ Mutexes, semaphores, events, timers, and **address arbiters** (futex-like waits 
 | `KServerPort` | A new client connected; `AcceptSession` can now be called |
 | `KServerSession` | An IPC command was submitted to the server |
 | `KClientPort` | A session slot is free (the maximum was not reached) |
-| `KClientSession` | Always false(?) |
+| `KClientSession` | Always false (3dbrew marks this "(?)") |
 | `KDebug` | A debug event is signalled; fetch it with `GetProcessDebugEvent` |
 | `KDmaObject` | Unknown (3dbrew has "???") |
 
@@ -97,7 +97,7 @@ System calls are numbered; `NF ARM11` marks calls on the normal ARM11 firmware. 
 
 `0x3D OutputDebugString` does nothing on non-debug units, and `0x3E ControlPerformanceCounter` is listed without notes. `svc 0x59 SetGpuProt` (stock kernel) writes a value to a `PDN` register that 3dbrew describes as GPU memory protection; Luma3DS replaces it with a function that does nothing (see the [SVC reference](svc-reference.md#setgpuprot-and-setwifienabled)).
 
-### Waiting, signalling and rescheduling (Citra reverse-engineering notes)
+### Waiting, signalling and rescheduling (Citra reverse-engineering notes) [reverse-engineered: Subv kernel-scheduling notes]
 
 - Every kernel object that can be waited on keeps a **waitlist** of threads blocked on it. When the object is signalled, the kernel takes the highest-priority waiter, checks whether it can run, appends it to the scheduler queue and removes it from the waitlist, repeating for every thread that is ready.
 - Each thread also keeps a list of objects it is waiting on, used only by `WaitSynchronizationN`. A thread is queued only when *all* objects in its list are ready (wait-all mode).
@@ -132,7 +132,6 @@ The `Backdoor` (0x7B) call and kernel exploits turn userland control into full A
 - [3dbrew: Multi-threading](https://www.3dbrew.org/wiki/Multi-threading) — processes, threads, priorities and processor IDs, `CodeSetInfo`, per-object wait semantics, address arbiters, capability descriptors.
 - [3dbrew: CTR API](https://www.3dbrew.org/wiki/CTR_API) — critical sections.
 - [3dbrew: Memory layout](https://www.3dbrew.org/wiki/Memory_layout) — thread context pages, kernel pointers.
-- Companion pages: [kernel objects](kernel-objects.md) and the [SVC reference](svc-reference.md) hold the field-level and call-level detail from the same 3dbrew pages and Luma3DS source.
 - [Subv, Kernel synchronization](https://gist.github.com/Subv/02f29bd9f1e5deb7aceea1e8f019c8f4/raw/d974d3d1b540936355c054ab7dc45658e16a8a5f/kernel_scheduling.md) — original-author scheduler, waitlist and rescheduling notes; unverified cases remain explicitly marked.
 - [libctru `svc.h`, `thread.h`, `apt.h`](https://github.com/devkitPro/libctru) — resource limit types, arbitration types, processor IDs, application CPU time limit calls.
 - [Luma3DS `k11_extension`](https://github.com/LumaTeam/Luma3DS) — the supervisor calls Luma adds or replaces ([Luma3DS](../homebrew/luma3ds.md)).

@@ -138,6 +138,6 @@ Three complete v0.6 runs (2403 cases each, 0 errors), Old 3DS, firmware 023A0000
 
 ## Sources
 
-- Measurements: `run-logs/` (text files of each run; the capture zips stay off-repo) and `STATE-LOG-*.md`.
+- Measurements: `run-logs/` (text files of each run; the capture zips stay off-repo except [`captures/run_015.zip`](captures/run_015.zip) and its SHA-256 list, published under [Published captures](#published-captures)) and `STATE-LOG-*.md`.
 - External references: the list under "Starting sources" above, and [sources and knowns](docs/04-sources-and-knowns.md).
 - Wiki background: [PICA200 command pipeline](../../engineering/PICA200/pica200-command-pipeline.md), [GPU internal registers](../../hardware/gpu-internal-registers.md), [testing on hardware](../../engineering/testing-on-hardware.md).

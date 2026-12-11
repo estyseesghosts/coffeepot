@@ -10,7 +10,7 @@ A program first connects to the **service manager** port `srv:` and asks for a s
 
 Each command is identified by a 32-bit **command header** (3dbrew lists them such as `0x00010040` for `dsp::DSP` `RecvData`). Buffer handling depends on the descriptor: the kernel copies static-buffer data into a receiver-provided buffer, while mapped-buffer descriptors create a temporary mapping, with partial pages copied as needed [reverse-engineered: 3dbrew IPC]. The exact message layout (header word, normal and translate parameters, buffer descriptors) is explained with a worked example on [the IPC engineering page](../engineering/ipc-and-services.md).
 
-For a hands-on guide to writing a correct client (command buffer, translate descriptors, result codes, session lifetime) see [Writing a correct service client](../engineering/ipc-and-services.md); this page is the reference catalogue. The session handle is per process, and the service name is at most 8 characters [documented: 3dbrew Services API].
+For a hands-on guide to writing a correct client (command buffer, translate descriptors, result codes, session lifetime) see [Writing a correct service client](../engineering/ipc-and-services.md); this page is the reference catalogue. The session handle is per process, and the service name is at most 8 characters [reverse-engineered: 3dbrew Services API].
 
 Many services come in access levels, written as suffixes: `:USER`/`:u` for ordinary apps, `:S` or `:sys` for system modules, `:P` for privileged.
 
@@ -33,10 +33,10 @@ Services grouped by the process that provides them, following 3dbrew's *Services
 | Sound | `csnd:SND`, `dsp::DSP`, `cdc:HID/MIC/CSN/DSP/LGY/CHK` | See [audio](../hardware/audio.md) |
 | Camera | `cam:u`, `y2r:u`, `cam:s`, `cam:c`, `cam:q` (**New 3DS:** only) | |
 | GPU/LCD | `gsp::Lcd`, `gsp::Gpu` | See [GPU](../hardware/gpu.md) and [displays](../hardware/display.md) |
-| Other groups from 3dbrew | `ac:i/u` (Wi-Fi connection), `act:a/u` (Nintendo Network accounts), `frd:a/n/u` (friends), `news:s/u` (notifications), `pdn:s/d/i/g/c`, `SPI::NOR/CD2/CS2/CS3/DEF`, `Loader`, `mcu::CAM/GPU/HID/RTC/SND/NWM/HWC/PLS/CDC`, `mic:u`, `mp:u`, `nfc:dev/m/p/r/s/u`, `mvd:STD` and `qtm:*` (New 3DS only) | `nfc:m` is the amiibo-capable path used by libctru's `nfc`; `qtm` is head tracking |
+| Other groups from 3dbrew | `ac:i/u` (Wi-Fi connection), `act:a/u` (Nintendo Network accounts), `frd:a/n/u` (friends), `news:s/u` (notifications), `pdn:s/d/i/g/c`, `SPI::NOR/CD2/CS2/CS3/DEF`, `Loader`, `mcu::CAM/GPU/HID/RTC/SND/NWM/HWC/PLS/CDC`, `mic:u`, `mp:u`, `nfc:dev/m/p/r/s/u`, `mvd:STD` and `qtm:*` (New 3DS only) | libctru's `nfcInit` tries `nfc:m` first and falls back to `nfc:u` [documented: libctru `source/services/nfc.c`]; `qtm` is head tracking |
 | Misc | `boss:U/P/M` (SpotPass), `cecd:u/s/ndm` (StreetPass; see [StreetPass (CEC)](streetpass-cec.md)), `ir:u/USER/rst`, `dlp:CLNT/FKCL/SRVR` (Download Play), `ptm:*` (power/play history), `hid:USER/SPVR/NFC/QTM`, `i2c::MCU/CAM/LCD/DEB/HID/IR/EEP/NFC/QTM`, `gpio:*` | |
 
-Suffix meanings in 3dbrew's notes: `am` — `app` for applications, `net` network installation (`nim`), `u` local installation, `sys` system titles; `nim` — `aoc` DLC, `ndm`, `s` eShop, `u` updater; `ns:s` system, `ns:p` power (shutdown/reboot), `APT:A/S/U` application/system/user; `cdc:` — HID, MIC, CSN, DSP, LGY (legacy, some backward-compatibility role), CHK; `dlp:` — CLNT client, FKCL fake client, SRVR server; `boss:` U user, P privileged, M for `ndm`; `ptm:` — gets (get system time), play (play history), s, sets (set system time), sysm (Home Menu/Test Menu), u; `nwm::` — CEC (StreetPass), INF infrastructure, SOC socket, UDS local WLAN; `act:`/`frd:` — a admin; `hid:` — NFC, QTM, SPVR (system privileged?). The PXI service groups are filesystem, process, application manager, process manager, development, gamecard and the legacy FIRM (`TWL_FIRM`/`AGB_FIRM`) interfaces. The IPC reference identifies `srv:` and `err:f` (ErrDisp) as the two global named ports normally present on retail systems [reverse-engineered: 3dbrew IPC].
+Suffix meanings in 3dbrew's notes: `am` — `app` for applications, `net` network installation (`nim`), `u` local installation, `sys` system titles; `nim` — `aoc` DLC, `ndm`, `s` eShop, `u` updater; `ns:s` system, `ns:p` power (shutdown/reboot), `APT:A/S/U` application/system/user; `cdc:` — HID, MIC, CSN, DSP, LGY (legacy, some backward-compatibility role), CHK; `dlp:` — CLNT client, FKCL fake client, SRVR server; `boss:` U user, P privileged, M for `ndm`; `ptm:` — gets (get system time), play (play history), s, sets (set system time), sysm (Home Menu/Test Menu), u; `nwm::` — CEC (StreetPass), INF infrastructure, SOC socket, UDS local WLAN; `act:` — `a` admin, `u` user; `frd:` — `a` admin, `n` for `ndm`, `u` user; `hid:` — NFC, QTM, SPVR (privilege not verified here). The PXI service groups are filesystem, process, application manager, process manager, development, gamecard and the legacy FIRM (`TWL_FIRM`/`AGB_FIRM`) interfaces. The IPC reference identifies `srv:` and `err:f` (ErrDisp) as the two global named ports normally present on retail systems [reverse-engineered: 3dbrew IPC].
 
 ### Service manager and notifications
 
@@ -73,7 +73,7 @@ Which services a normal (non-system) homebrew program should reach for, with the
 | Friends list | `frd:u` | `frdInit` | |
 | SpotPass, notifications | `boss:U`, `news:u` | `bossInit`, `newsInit` | |
 | Infrared, circle pad pro | `ir:u`, `ir:rst` | `iruInit`, `irrstInit` | |
-| NFC (amiibo) | `nfc:u` | `nfcInit` | |
+| NFC (amiibo) | `nfc:m`, falling back to `nfc:u` | `nfcInit` | libctru tries `nfc:m` first, then `nfc:u` [documented: libctru `source/services/nfc.c`] |
 | Battery, play time, pedometer | `ptm:u` | `ptmuInit` | |
 | Title management | `am:*`, `nim:s`, `pm:app` | `amInit`, `nimsInit`, `pmAppInit` | System-level; `am:*` needs elevated service access |
 | Hardware video decode (New 3DS) | `mvd:STD` | `mvdstdInit` | New 3DS only |
@@ -87,7 +87,7 @@ Failure modes: if the process's service-access list does not include a name, `sr
 
 ### System titles that implement services
 
-`mvd` and `qtm` have libctru wrappers but exist only on New 3DS. Luma3DS replaces three of the early service-related system modules with its own versions: `sm` (the service manager, to remove access-control restrictions), `pxi` and `pm` ([Luma3DS](../homebrew/luma3ds.md)).
+`mvd` and `qtm` have libctru wrappers but exist only on New 3DS. Luma3DS ships reimplementations of several initial system modules (KIPs): `loader`, `pxi`, `sm` (the service manager, reimplemented to remove service access-control restrictions), and `pm`, plus its custom `rosalina` module [documented: Luma3DS `README.md`, `sysmodules/`].
 
 The Home Menu, applets, system settings, browser and other bundled programs are ordinary [titles](titles.md). 3dbrew lists them (Home Menu "menu", eShop "tiger", Internet Browser "spider"/"skater", Mii Maker "edit", System Settings "mset", and so on).
 
@@ -107,9 +107,9 @@ Homebrew calls the same services through `libctru` wrappers. Some [exploits](../
 - [3dbrew: Services](https://www.3dbrew.org/wiki/Services) — service manager, `srv:pm` and notifications.
 - [3dbrew: IPC](https://www.3dbrew.org/wiki/IPC) — private ports, sessions and buffer translation.
 - [3dbrew: Services API](https://www.3dbrew.org/wiki/Services_API) — the full service list.
-- [Writing a correct service client](../engineering/ipc-and-services.md) — IPC format and client examples (this wiki).
 - [3dbrew: DSP Services](https://www.3dbrew.org/wiki/DSP_Services) — example command headers.
 - [libctru services headers](https://github.com/devkitPro/libctru) — the list of service wrappers.
-- Citra project wiki, "3DS CEC (StreetPass) Documentation" — `cecd:u`/`cecd:s` functions (no verified link; see [StreetPass (CEC)](streetpass-cec.md)).
+- [wwylele, 3DS CEC (StreetPass) Documentation](https://gist.github.com/wwylele/29a8caa6f5e5a7d88a00bedae90472ed/raw/80d12c49fd03555c0612919c69df63e37f8dc7d7/doc.md) — `cecd:u`/`cecd:s` functions; see [StreetPass (CEC)](streetpass-cec.md).
 - [3dbrew: Nintendo Software](https://www.3dbrew.org/wiki/Nintendo_Software) — system applications.
+- [Luma3DS](https://github.com/LumaTeam/Luma3DS) — `README.md`, `sysmodules/` — reimplemented initial system modules (`loader`, `pxi`, `sm`, `pm`) and custom `rosalina`.
 - [Rodrigo Copetti, Nintendo 3DS Architecture: Operating System](https://www.copetti.org/writings/consoles/nintendo-3ds/) — how services layer over the kernel.

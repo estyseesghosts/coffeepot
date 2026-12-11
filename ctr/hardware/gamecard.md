@@ -14,7 +14,7 @@ When a card is inserted the console first talks to it in the old DS style (8-byt
 
 Card varieties differ:
 
-- **ROM-based:** a ROM chip (128 MB to 4 GB) plus a separate save chip (128 KB or 512 KB).
+- **ROM-based:** a ROM chip (128 MB to 4 GB) plus a separate save chip (128 KB, 512 KB or 1 MB).
 - **Flash-based:** the whole card (up to 2 GB) is a flash chip partitioned into game and save areas.
 
 Because every game links the SDK, the ROM/RAM a game may use depends on the SDK revision. Internally the ROM chip sits on an 8-bit data bus and the save memory on a serial bus, both clocked at up to 16.6 MHz (Copetti).
@@ -61,7 +61,7 @@ Save-game SPI transfers use CPOL=1, CPHA=1. The only chip identified so far retu
 
 ### Command protocol
 
-Starting commands (8-byte mode, plain): `0x9F` reset; `0x71C93FE9BB0A3B18` "act as a 3DS card"; `0x90` get card ID 1; `0xA0` get card ID 2; `0x3E` enter 16-byte mode. In 16-byte mode, `0x82` returns the 0x200-byte header ("InitialData", which includes an NCCH header at `0x100`) and enables encryption; further commands are encrypted, as described next. After every `0x200`-byte data block in 16-byte mode the card appends a 4-byte CRC32 of the unencrypted block (polynomial `0x82608EDB`, output XOR `0xFFFFFFFF`).
+This protocol is `[reverse-engineered]` from 3dbrew's Gamecards page. Starting commands (8-byte mode, plain): `0x9F` reset; `0x71C93FE9BB0A3B18` "act as a 3DS card"; `0x90` get card ID 1; `0xA0` get card ID 2; `0x3E` enter 16-byte mode. In 16-byte mode, `0x82` returns the 0x200-byte header ("InitialData", which includes an NCCH header at `0x100`) and enables encryption; further commands are encrypted, as described next. After every `0x200`-byte data block in 16-byte mode the card appends a 4-byte CRC32 of the unencrypted block (polynomial `0x82608EDB`, output XOR `0xFFFFFFFF`).
 
 ### Encryption after command `0x82`
 
@@ -74,7 +74,7 @@ Starting commands (8-byte mode, plain): `0x9F` reset; `0x71C93FE9BB0A3B18` "act 
 5. Initialise an **RC4** cipher with a 256-bit key: a 128-bit static value (depending on ID2) followed by four outputs of the SNOW stream. Run RC4 256 times and discard 256 bytes.
 6. From now on all commands and responses are RC4-encrypted; the card controller and the card share the RC4 state and advance it together.
 
-Command `0x83` **re-keys**: a new SNOW 2.0 context is keyed with the seed's left half followed by the low 64 bytes of the decrypted `0x83` command (as written on 3dbrew), the same IV, then steps 4 and 5 repeat with the new stream.
+Command `0x83` **re-keys**: a new SNOW 2.0 context is keyed with the seed's left half (8 bytes) followed by the low 64 bits (the last 8 bytes) of the decrypted `0x83` command, the same IV, then steps 4 and 5 repeat with the new stream. That gives the 128-bit key the size the algorithm needs: 8 bytes + 8 bytes. 3dbrew's own wording here is inconsistent: it says "the lower 64 bytes of the decrypted 0x83 command", but 64 bytes is 512 bits and cannot be the second half of a 128-bit key. The sample `0x83` command below carries its seed material in its last eight bytes (`708DF1A731717D0B`), which fits the 64-bit reading.
 
 The static values are fixed inside the card controller and the cards; they do not come from Process9 or anywhere in `NATIVE_FIRM`, so a [security-architecture](../software/security-architecture.md) analysis cannot read them from firmware.
 

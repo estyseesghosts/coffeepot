@@ -14,7 +14,7 @@ The video signal is an 8-bit-per-colour bus (24 bits) plus three control lines: 
 
 ## Technical details
 
-Test points on the front of the board, lower screen (3dbrew *Video Capture*, found by 3dbrew user Matyapiro31). "Pic #" is the number printed on the source's annotated photo; "CN" is the connector pin the signal arrives on.
+Test points on the front of the board, lower screen (3dbrew *Video Capture*, found by 3dbrew user Matyapiro31) [reported: 3dbrew Video Capture, Matyapiro31; date not stated]. "Pic #" is the number printed on the source's annotated photo; "CN" is the connector pin the signal arrives on.
 
 | Bit | Red: Pic # / pin / TP | Green: Pic # / pin / TP | Blue: Pic # / pin / TP |
 | --- | --------------------- | ----------------------- | ---------------------- |

@@ -29,7 +29,7 @@ Entries are grouped by area and list the person or group, what this wiki credits
 
 | Who | Credited with | Read more |
 | --- | ------------- | --------- |
-| Aurora Wright | Created Luma3DS (2015, from AuReiNand) | [Luma3DS](luma3ds.md#technical-details) |
+| Aurora Wright | Luma3DS (the repository began 2015-08-04 as AuReiNand and was renamed Luma3DS on 2016-04-23) | [Luma3DS](luma3ds.md#technical-details) |
 | TuxSH | Lead Luma3DS maintainer since 2016: Rosalina, GDB stub, `pm`/`sm`/`pxi` reimplementations; scheduling and CPU-time notes in Luma3DS's `pm`; `universal-otherapp`; full QTM support and documentation in libctru 2.4.0 and the GSP performance-log API (libctru git history) | [Luma3DS](luma3ds.md), [threading](../engineering/threading.md), [libctru](libctru.md#version-notes) |
 | PabloMK7 | Luma3DS game-plugin loader (v13.0); the Citra fork that became part of Azahar | [Luma3DS](luma3ds.md), [debugging](../engineering/debugging.md#emulators) |
 | Normmatt | SD-card controller code used by Luma3DS's emuNAND support | [Luma3DS](luma3ds.md#emunand-support) |
@@ -38,7 +38,7 @@ Entries are grouped by area and list the person or group, what this wiki credits
 
 | Who | Credited with | Read more |
 | --- | ------------- | --------- |
-| smea | redNAND (2013; the Hacks Guide names smealum and Yellows8 for the private payload, see [history](history.md)); the original Homebrew Launcher; `arm9loaderhax`, `memchunkhax2` and related reveals at 32C3 (with derrek and plutoo) | [history](history.md), [custom firmware](custom-firmware.md), [development workflow](development-workflow.md#8-reference-links) |
+| smea | redNAND (2013; the Hacks Guide names smealum and Yellows8 for the private payload, see [history](history.md)); the original Homebrew Launcher; the 32C3 talk where `snshax`, `arm9loaderhax`, `memchunkhax2` and `ntrcardhax` were revealed (the Hacks Guide names only smealum as the speaker; 3dbrew credits derrek for `memchunkhax2`) | [history](history.md), [custom firmware](custom-firmware.md), [development workflow](development-workflow.md#8-reference-links) |
 | yellows8 | `memchunkhax` (first ARM11 kernel exploit, February 2014 per 3dbrew); TWL key entropy and key-generator analysis (with plutoo); `smashbroshax`/`beaconhax` | [history](history.md), [exploits](exploits.md) |
 | derrek | Boot ROM dumping and **sighax** (33C3, December 2016); RAM not cleared on MCU reboot; presented the 33C3 talk where `soundhax` and `fasthax` were revealed (the Hacks Guide credits their authorship to nedwill) | [boot9strap](boot9strap.md), [exploits](exploits.md#hardware-and-boot-rom) |
 | SciresM, Myria | Practical sighax signatures and **boot9strap**; principles of **ntrboot** (33.5C3) | [boot9strap](boot9strap.md) |

@@ -197,4 +197,3 @@ A console that sleeps or goes to HOME while hosting or joined may drop out of th
 
 - [libctru `uds.h`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/include/3ds/services/uds.h) and [`uds.c`](https://github.com/devkitPro/libctru/blob/62b7c42c88b1ee837f513358409d2e5c8f9001a9/libctru/source/services/uds.c) — structures, limits, init, ownership, scan/bind behaviour.
 - [3ds-examples `network/uds`](https://github.com/devkitPro/3ds-examples/blob/be2001fee08cf8ec7d3366e095e83f6f75da8942/network/uds/source/uds.c) — scan, host, connect, send, receive flow.
-- [3dbrew: NWM Services](https://www.3dbrew.org/wiki/NWM_Services) — referenced by the header for protocol detail; not re-read for this page.

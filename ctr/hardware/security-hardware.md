@@ -11,14 +11,14 @@ All of these blocks are memory-mapped I/O on the ARM9 side (see the [I/O map](io
 ## How it works
 
 - **AES engine.** Inherited from the DSi but with up to 64 key slots and several block-cipher modes (CTR, CCM, CBC, ECB). Each slot can combine two values (key X and key Y) through a key scrambler; the resulting key can be used but never read back.
-- **RSA engine.** Four key slots, write-only, no key scrambler. Used to check RSA-2048 signatures (and RSA-4096 for certificates).
+- **RSA engine.** Four key slots, write-only, no key scrambler. Used to verify RSA signatures; RSA-2048 and RSA-4096 signatures are both used on the system (Copetti).
 - **SHA engine.** Fingerprinting of firmware, content and metadata. (A second HASH block is accessible to the ARM11 filesystem services.)
 - **PRNG.** Registers that return a different value on each read, used as an entropy source.
-- **OTP memory.** Written once at the factory: console-unique keys and information, plus `CTCert`, an ECDSA private key used to authenticate to Nintendo's servers. It is encrypted by a key stored in Boot9 and includes a flag that hides it once not needed. Before system version 3.0.0 it was never hidden.
+- **OTP memory.** Written once at the factory: console-unique keys and information, plus `CTCert`, an ECDSA private key used to authenticate to Nintendo's servers. It is encrypted by a key stored in Boot9 and includes a flag that hides it once not needed. Before system version 3.0.0 it was never hidden [reported: Copetti, Nintendo 3DS Architecture].
 - **eMMC CID.** The internal flash's card-identification register is mixed into the key scrambler so the storage cannot be decrypted without its own chip.
 - **Execute protection.** The ARM11 cores implement the execute-never (XN) page flag and the ARM9 has a memory protection unit, so neither will run code from just any memory location (Copetti); details of XN and page attributes are on [ARM11 MPCore internals](arm11-mpcore.md#address-translation-mmu).
 - **Boot ROMs.** Boot9 and Boot11 are stored unencrypted but are unreadable once the system is running, because they are sealed inside the SoC (Copetti).
-- **No ECDSA hardware.** Elliptic-curve signatures (used on some titles) are verified in software, as there is no accelerator.
+- **No ECDSA hardware.** Elliptic-curve signatures (used on some titles) are verified in software. Copetti states there is no ECDSA hardware accelerator [reported: Copetti, Nintendo 3DS Architecture].
 
 ## Technical details
 
@@ -62,8 +62,8 @@ See the full list in [exploits](../homebrew/exploits.md#hardware-and-boot-rom). 
 - RAM, including FCRAM, ARM9 memory, AXI WRAM and VRAM, keeps its contents across an MCU-triggered reboot.
 - The key-generator algorithm for normal-keys is cryptographically weak and susceptible to differential cryptanalysis when a normal-key/KeyY pair is known.
 - RSA slots do not clear the private exponent when a new modulus is written (an attacker can recover it via a discrete logarithm of outputs).
-- The TWL (DSi-mode) console-unique key data has only 32 bits of true entropy on the Old 3DS, making it brute-forceable from NAND data alone.
-- Boot ROM exception vectors point at uninitialised RAM, allowing a precisely timed glitch to run attacker code and dump the ROM (done in 2015–16).
+- The TWL (DSi-mode) console-unique key data: 3dbrew's flaw title says 32 bits, but its body says only 31 bits are console-unique (on the Old 3DS the high u32 is always 0 and the lower u32's highest bit is always ORed), making it brute-forceable from NAND data alone. **New 3DS:** the high u32 is always `0x2` instead of `0` (3dbrew).
+- Boot ROM exception vectors point at uninitialised RAM, allowing a precisely timed glitch to run attacker code and dump the ROM. 3dbrew dates discovery to the end of February 2014 (derrek; WulfyStylez independently in May 2015) and says derrek had exploited it to dump the ARM9 bootrom as of Summer 2015.
 - The boot ROM's RSA signature parser accepts forged signatures ("sighax"); see [boot9strap](../homebrew/boot9strap.md).
 
 ## Homebrew notes

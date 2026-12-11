@@ -15,7 +15,7 @@ Background: [CTR services](../software/services.md), [models](../hardware/models
 
 | Question | Call | Needs a service | Notes |
 | -------- | ---- | --------------- | ----- |
-| Which console model? | `CFGU_GetSystemModel(&m)` -> `CFG_MODEL_3DS` (Old 3DS), `3DSXL` (Old 3DS XL), `N3DS` (New 3DS), `2DS` (Old 2DS), `N3DSXL` (New 3DS XL), `N2DSXL` (New 2DS XL) | `cfg:*` | Distinguishes all six |
+| Which console model? | `CFGU_GetSystemModel(&m)` -> `CFG_MODEL_3DS` (Old 3DS), `3DSXL` (Old 3DS, larger screen), `N3DS` (**New 3DS:** standard screen), `2DS` (Old 2DS), `N3DSXL` (**New 3DS:** larger screen), `N2DSXL` (**New 3DS:** New 2DS XL) | `cfg:*` | Distinguishes all six |
 | Is it a New 3DS (any size)? | `APT_CheckNew3DS(&b)` | `APT` (libctru starts it) | Simplest test; use it to gate New 3DS features |
 | Language / region | `CFGU_GetSystemLanguage`, `CFGU_SecureInfoGetRegion` (`CFG_Language`, `CFG_Region` enums) | `cfg:*` | `CFG_LANGUAGE_DEFAULT` (-1) means "system language" in `errorInit` |
 | Country | `CFGU_GetCountryCodeString`, `CFGU_GetCountryCodeID` | `cfg:*` | |
@@ -39,7 +39,7 @@ Every service module follows the same pattern: `xxxInit()` opens the session (re
 - `cfguInit()` tries `cfg:i`, then `cfg:s`, then `cfg:u` and keeps the first that opens, because `cfg:i` has the most commands and `cfg:u` the fewest [documented: `cfgu.c`]. A program that calls an `cfg:i`-only command gets an error from the session it actually has. Call `cfguExit()` when done.
 - `ptmuInit()` opens `ptm:u`; `ptmuExit()` closes it. If the open fails the count is rolled back.
 - Do not call a getter without a successful init; the session handle is 0 and the call fails with a kernel error.
-- `HID`, `APT`, `FS` and `GSP` are initialised for you before `main` ([application lifecycle](application-lifecycle.md#technical-details)); the others on this page are not.
+- `srv`, `APT`, `HID` and `FS` (with the SD card mounted) are initialised for you before `main`; `GSP` is not. The default `__appInit` calls only `srvInit()`, `aptInit()`, `hidInit()`, `fsInit()` and `archiveMountSdmc()` [documented: `source/system/appInit.c:14-20`], and `gspInit()` runs inside `gfxInit()` [documented: `source/gfx.c:141`], so calling `gfxInitDefault()` in `main` is what brings GSP up ([application lifecycle](application-lifecycle.md#technical-details)). The services on this page are not initialised for you.
 
 ## Complete example
 
@@ -53,10 +53,10 @@ static const char *model_name(u8 m)
 {
 	switch (m) {
 	case CFG_MODEL_3DS:    return "Old 3DS";
-	case CFG_MODEL_3DSXL:  return "Old 3DS XL";
+	case CFG_MODEL_3DSXL:  return "Old 3DS (large screen)";
 	case CFG_MODEL_N3DS:   return "New 3DS";
 	case CFG_MODEL_2DS:    return "Old 2DS";
-	case CFG_MODEL_N3DSXL: return "New 3DS XL";
+	case CFG_MODEL_N3DSXL: return "New 3DS (large screen)";
 	case CFG_MODEL_N2DSXL: return "New 2DS XL";
 	default:               return "unknown";
 	}
@@ -116,7 +116,7 @@ int main(void)
 }
 ```
 
-Expected on an Old 3DS: `model Old 3DS` (or `Old 3DS XL`, `Old 2DS`), `APT_CheckNew3DS: Old 3DS`, `mem type` between 0 and 5, and a battery line that follows the real battery and lid. On a New 3DS the model is `New 3DS`/`New 3DS XL`/`New 2DS XL`, `APT_CheckNew3DS: New 3DS` and mem type is 6-8. These follow from the headers; they were not observed.
+Expected on an Old 3DS: `model Old 3DS` (or `Old 3DS (large screen)`, `Old 2DS`), `APT_CheckNew3DS: Old 3DS`, `mem type` between 0 and 5, and a battery line that follows the real battery and lid. **New 3DS:** the model is `New 3DS`/`New 3DS (large screen)`/`New 2DS XL`, `APT_CheckNew3DS: New 3DS` and mem type is 6-8. These follow from the headers; they were not observed.
 
 ## System-level services (reference only)
 

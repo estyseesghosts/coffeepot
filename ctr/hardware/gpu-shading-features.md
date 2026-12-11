@@ -33,7 +33,7 @@ Lighting is evaluated per pixel. The vertex shader outputs a **quaternion** desc
 
 **The vectors.** Lighting is evaluated per light source and the results are added. It needs the normal N, the tangent T and bitangent B (perpendicular to N and T), the view vector V (from the surface point toward the camera) and the light vector L. A quaternion describes the transformation between *surface-local space* (where, up to permutation, N = (0,0,1), T = (1,0,0), B = (0,1,0)) and eye space; the other direction works too. There is **no vertex output semantic for normals or tangents**: the vertex shader must output a value with the *quaternion* semantic (`normquat`, output-map values `0x04`–`0x07`), so something has to convert normal/tangent vectors to a quaternion in the shader, using the surface-local matrix. A geometry shader could even compute normals from raw positions first. Two lighting equations exist, one for the primary and one for the secondary colour (Kazakov & Ohbuchi, section 3.2.2); fragment lighting can also write the alpha of either colour from a selectable angle and a LUT. The results appear as two inputs to the colour combiners (primary and secondary fragment colours). Register fields: [GPU internal registers](gpu-internal-registers.md#fragment-lighting-registers-0x140-0x1d9), which also lists the light-environment configurations that decide which LUTs exist.
 
-How quaternions are interpolated (plain linear, slerp, nlerp) is unknown; the architecture suggests plain linear interpolation `[reverse-engineered: 3dbrew, no test given]`.
+How quaternions are interpolated (plain linear, slerp, nlerp) is unknown; the architecture suggests plain linear interpolation `[hypothesis: 3dbrew Fragment Lighting states the suggestion with no test; a per-fragment quaternion test on hardware would confirm or refute it]`.
 
 Published background that 3dbrew lists for this unit: Everitt, "Per-Pixel Lighting" (GDC 2001; surface-local space); Kazakov & Ohbuchi, "Primitive Processing and Advanced Shading Architecture for Embedded Space" (both the paper and the shorter slides; the paper has the detail); Ohbuchi & Unno, "A Real-Time Configurable Shader Based on Lookup Tables" (the most detailed explanation of the implementation); Kuijk & Blake, "Faster Phong Shading via Angular Interpolation" (why quaternions interpolate faster than vectors).
 
@@ -106,7 +106,7 @@ vec2 noise_engine(vec2 x, vec2 freq, vec2 ampl, vec2 phase)
 
 > Conflict: size of the procedural-texture pipeline. 3dbrew's *Procedural Texture Generation* page (based on reports of a DMP presentation) describes four stages with a repeat module that "doesn't seem configurable beyond" symmetric and mirrored wrapping, **six** base shapes G(u″,v″) and **two** options for F (identity, triangle) before the colour lookup. The register tables on 3dbrew's *Internal Registers* page and fincs's notes instead show five clamp/repeat modes (`PROCTEX0` bits 0-5), **ten** combiner functions (bits 6-13), user-supplied mapping LUTs (RGB and alpha) rather than a fixed F, and a shift stage; libctru's `GPU_PT_*` enums agree with the registers. This page follows the register-level sources (3dbrew Internal Registers, fincs, libctru); the shorter 3dbrew page predates them. The register fields are in [GPU internal registers](gpu-internal-registers.md#procedural-texture-registers-texture-unit-3).
 
-DMP said at CEDEC that the feature is very hard to use ("only four people at the company can use it fully"), so few games use it.
+DMP's Ōbuchi said at CEDEC 2012, in 4Gamer's report of the talk, that the feature is very hard to use ("only four people at the company can use it fully"), so few games use it.
 
 ### Shadows
 
@@ -122,7 +122,7 @@ When a shadow is applied during lighting, **only texture unit 0** supports shado
 
 ### Geometry: subdivision and the secondary vertex cache
 
-The geometry stage has a **Primitive Engine** that works with a *secondary vertex cache* (SVC in DMP's slides — not to be confused with the kernel's supervisor calls). Because processed vertices are cached, they are reused without memory access, and the cache lets primitives vary in size, which allows Catmull-Clark and Loop subdivision (comparable to Direct3D 11 tessellation). The same machinery generates soft-shadow silhouettes and toon-shading outlines. The geometry unit cannot read textures, so there is no displacement mapping.
+The geometry stage has a **Primitive Engine** that works with a *secondary vertex cache* (SVC in DMP's slides — not to be confused with the kernel's supervisor calls). Because processed vertices are cached, they are reused without memory access, and the cache lets primitives vary in size, which allows Catmull-Clark and Loop subdivision (comparable to Direct3D 11 tessellation). The same machinery generates soft-shadow silhouettes and toon-shading outlines. The geometry unit cannot read textures, so there is no displacement mapping `[documented: DMP CEDEC 2012 talk]`.
 
 ### Gas
 
@@ -132,8 +132,8 @@ The PICA200 can render "accumulative gas" (volumetric clouds and smoke). DMP fil
 
 ### Behaviours and quirks found while reverse-engineering
 
-- After changing the shader program (writing to vertex/geometry shader code or operand-descriptor memory), the program must **reconfigure** `GPUREG_ATTRIBBUFFERS_FORMAT_LOW`, `GPUREG_VSH_INPUTBUFFER_CONFIG`, `GPUREG_VSH_NUM_ATTR` and `GPUREG_VSH_ATTRIBUTES_PERMUTATION_LOW`, or the GPU can crash.
-- A draw-elements command sequence must end with **two dummy writes** to `GPUREG_PRIMITIVE_CONFIG`; without them the GPU can crash when the shader configuration changes next.
+- After changing the shader program (writing to vertex/geometry shader code or operand-descriptor memory), the program must **reconfigure** `GPUREG_ATTRIBBUFFERS_FORMAT_LOW`, `GPUREG_VSH_INPUTBUFFER_CONFIG`, `GPUREG_VSH_NUM_ATTR` and `GPUREG_VSH_ATTRIBUTES_PERMUTATION_LOW`, or the GPU can crash `[reverse-engineered: fincs, "Random PICA200 RE Notes"]`.
+- A draw-elements command sequence must end with **two dummy writes** to `GPUREG_PRIMITIVE_CONFIG`; without them the GPU can crash when the shader configuration changes next `[reverse-engineered: fincs, "Random PICA200 RE Notes"]`. citro3d's `C3D_DrawElements` makes both writes as masked writes of 0 with mask `0x8` at the end ([`drawElements.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/drawElements.c)) `[documented: citro3d drawElements.c]`. 3dbrew's Programming Guide and Pitfalls pages do not state this rule in the saved copies checked here.
 - Updating a LUT while its feature is switched off appears to fail (found while preloading procedural-texture LUTs with the unit disabled); how each LUT is affected is not known.
 - Registers: LUT sizes in `citro3d`: light LUT 256 entries, fog LUT 128, procedural-texture LUT 128 (plus 256 colour and 256 delta entries).
 
@@ -158,6 +158,6 @@ Use `citro3d`'s `C3D_LightLut`, `C3D_ProcTex` and `C3D_FogLut` APIs rather than 
 - [wwylele, "GPU_LUTINPUT_CP" (gist)](https://gist.github.com/wwylele/f61d6653620bb763ab9dc7a60a9831ce) — the primary write-up: CP input, unnormalised H′, configuration 7 only, normal-mapping and tangent-mapping caveats; checked by fetching the gist. The same text was on the Citra project wiki, which is gone; Citra/Azahar's implementation file was not located or checked, so no implementation file is cited.
 - [4Gamer.net: ［CEDEC 2012］3DSはまだその実力を100％発揮できていない!? 3DSが搭載するGPUコア「PICA200」の詳細](https://www.4gamer.net/games/017/G001762/20120822007/) — DMP's talk on procedural textures, secondary vertex cache and subdivision, fixed-function fragment stage, power saving (in Japanese).
 - [3dbrew: GPU/Fragment Lighting](https://www.3dbrew.org/wiki/GPU/Fragment_Lighting) and [GPU/Procedural Texture Generation](https://www.3dbrew.org/wiki/GPU/Procedural_Texture_Generation) — lighting equation setups and the procedural pipeline.
-- [citro3d source (devkitPro)](https://github.com/devkitPro/citro3d) — LUT sizes and module names (`lightlut.h`, `proctex.h`, `fog.h`, `gas.h`), table encodings.
+- citro3d (devkitPro) at `9f21cf7`: [`source/lightlut.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/lightlut.c), [`source/proctex.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/proctex.c), [`source/fog.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/fog.c), [`source/gas.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/gas.c), [`source/drawElements.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/drawElements.c) — LUT sizes and module names (`lightlut.h`, `proctex.h`, `fog.h`, `gas.h`), table encodings, and the trailing `PRIMITIVE_CONFIG` writes.
 - [3dbrew: GPU/Internal Registers](https://www.3dbrew.org/wiki/GPU/Internal_Registers) — lighting, proctex and shadow register fields (see [GPU internal registers](gpu-internal-registers.md)).
 - [3dbrew: GPU/Primitive Engine](https://www.3dbrew.org/wiki/GPU/Primitive_Engine) — variable-size primitives.

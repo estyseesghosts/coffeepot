@@ -10,6 +10,8 @@ Beyond the `area:` mount name, behaviour is not documented. By the shape of the 
 
 The files are named `country_LZ.bin` and `$(country_id)_LZ.bin` and are LZ-compressed (the note does not name the LZ variant; compare the LZ-compressed `.ARC` archives in [file formats](file-formats.md)). Layouts after decompression:
 
+> Unknown: the layouts below come solely from that research note. No author, origin, or live link for the note is recorded, and no second source confirms them. Every field name and meaning below is therefore unverified, including the fields without a trailing `?`; the `?` marks are the note's own and are preserved here. Treat the layouts as [hypothesis] until checked against an actual archive file.
+
 ### `country_LZ.bin`
 
 ```c
@@ -58,4 +60,5 @@ None known.
 ## Sources
 
 - Research note `3ds-0004009B00010402.txt` (provided with the wiki's private source set, author and origin not recorded) — the structures above. No live link available.
-- [3dbrew: Title list](https://www.3dbrew.org/wiki/Title_list) — `0004009B` shared data archive category; `00010402` named region manifest mounted as `area:`, versions v0 to v5122 (v2050 arrived in 3.0.0-5, v3072 in 4.0.0-7, TWN in 4.1.0-8). All regions use the same low ID.
+- [3dbrew: Title list](https://www.3dbrew.org/wiki/Title_list) — `0004009B` shared data archive category; `00010402` named region manifest mounted as `area:`, versions v0 to v5122. All regions use the same low ID.
+- [3dbrew: Update Data](https://www.3dbrew.org/wiki/Update_Data) — `0004009B00010402` v2050 listed under 3.0.0-5, v3072 listed under 4.0.0-7, and TWN v3072 listed under 4.1.0-8.

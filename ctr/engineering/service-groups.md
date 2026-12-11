@@ -61,7 +61,7 @@ So: pair every successful `xxxInit` with one `xxxExit`; a failed init must not b
 | Process control (NS, PM, SRVPM, Loader, PXI) | `ns.h`, `pmapp.h`, `pmdbg.h`, `srvpm.h`, `loader.h`, `pxipm.h`, `pxidev.h`, `fspxi.h` | `ns:s`, `pm:app`, `pm:dbg`, `srv:pm`, `Loader`, `PxiPM`, `pxi:dev` | `nsInit`, `pmAppInit`, `pmDbgInit`, `srvPmInit`, `loaderInit`, `pxiPmInit`, `pxiDevInit` | Launch, terminate and register titles and processes. System-level; `NS_RebootToTitle` and `NS_RebootSystem` reboot the console. Several headers say the service is normally unreachable to applications | not stated |
 | PS (crypto helper) | `ps.h` | `ps:ps` | `psInit` / `psExit` | RSA-SHA256 sign/verify, AES, AES-CCM, random bytes, console id. `PS_GenerateRandomBytes` returns random bytes from the system | not stated |
 | LCD (GSPLCD) | `gsplcd.h` | `gsp::Lcd` | `gspLcdInit` / `gspLcdExit` | Backlight power and brightness per screen; the wiki's display page explains the hardware | not stated |
-| Codec check, hardware check | `cdcchk.h`, `qtmc.h` | `cdc:CHK`, `qtm:c` | `cdcChkInit`, `qtmcInit` | Factory/hardware-test interfaces (`qtm:c` manipulates the parallax barrier pattern directly) | `qtm:c` New 3DS |
+| Codec check, hardware check | `cdcchk.h`, `qtmc.h` | `cdc:CHK`, `qtm:c` | `cdcChkInit`, `qtmcInit` | Factory/hardware-test interfaces (`qtm:c` manipulates the parallax barrier pattern directly) | `qtm:c` New 3DS [unverified: `qtmc.h` does not state model availability; `qtm.h` says QTM services are not present on an Old 3DS] |
 | Config NOR | `cfgnor.h` | `cfg:nor` | `cfgnorInit(value)` / `cfgnorExit` | Raw access to the Wi-Fi configuration NOR flash. Do not write it | not stated |
 | Wi-Fi extras | `nwmext.h` | `nwm::EXT` | `nwmExtInit` / `nwmExtExit` | Turn wireless on or off (`NWMEXT_ControlWirelessEnabled`) | not stated |
 | Network daemon (NDM) | `ndm.h` | `ndm:u` | `ndmuInit` / `ndmuExit` | Exclusive states and suspend/resume of background daemons (StreetPass, SpotPass, updates, friends). Used by `udsInit`; leave what you enter | not stated |
@@ -201,7 +201,7 @@ Expected: `ok` for the services your launcher grants and a non-zero error code f
 
 | Item | Status |
 | ---- | ------ |
-| Probe and UTF-16 example | Build with devkitARM r68-1 (GCC 16.1.0), libctru 2.7.1-1, `-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -O2 -Wall -Wextra`, no warnings; linked with `3dsx.specs` |
+| Probe and UTF-16 example | Build with devkitARM r68-1 (GCC 16.1.0), libctru 2.7.1-1, `-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -O2 -Wall -Wextra`, no warnings; linked with `3dsx.specs` (not re-checked in this pass; no devkitARM toolchain was available here) |
 | Old 3DS | not run |
 | New 3DS | not run |
 | Emulator | not run |

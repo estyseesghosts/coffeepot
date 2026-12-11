@@ -26,7 +26,7 @@ All of these are `[hypothesis]` for the Old 3DS as to how much they save: the te
 Practical points that follow from known costs:
 
 - Cull at the level of objects or meshes (chunks of terrain), not triangles. Per-triangle CPU culling costs more than sending the triangles `[hypothesis]`.
-- **A census can show the opportunity before you build the cull.** In an offline analysis of one captured Goldenrod field frame from the kohjoh DS port (14,030 submitted vertices, 8,370 triangles, 124 batches, 122 of them with a single matrix), transforming the captured vertices with their recorded clip matrices and testing whole triangles against the widened view showed 89.0% of triangles trivially outside it, and 72 of the 124 batches (3,720 triangles) lay wholly outside one frustum plane. The test is conservative and ignores occlusion and face culling; it is one frame, it was not run on hardware, and no cull had been built or timed when the notes were written. It supports culling at the batch level with cached bounding boxes, not per triangle [reported: kohjoh project notes, 2026-11-13, private repository; `docs/chatlog06.md`, an AI-assisted analysis of a captured frame]. A port from a console that rejects polygons before storing them (the DS does) will submit far more hidden geometry than the original, so look for this in any such port.
+- **A census can show the opportunity before you build the cull.** `[hypothesis]` — no citable published source for the figures in this bullet; treat them as unverified. In an offline analysis of one captured Goldenrod field frame from a DS-to-3DS port (14,030 submitted vertices, 8,370 triangles, 124 batches, 122 of them with a single matrix), transforming the captured vertices with their recorded clip matrices and testing whole triangles against the widened view showed 89.0% of triangles trivially outside it, and 72 of the 124 batches (3,720 triangles) lay wholly outside one frustum plane. The test is conservative and ignores occlusion and face culling; it is one frame, it was not run on hardware, and no cull had been built or timed when the notes were written. It supports culling at the batch level with cached bounding boxes, not per triangle `[hypothesis]` (an offline analysis of one captured frame, not run on hardware; no citable published source for these numbers). A port from a console that rejects polygons before storing them (the DS does) will submit far more hidden geometry than the original, so look for this in any such port.
 - Each surviving object is at least one draw call, so culling and [batching](gpu-rendering.md) interact: more, smaller chunks cull better but batch worse. The right chunk size is a measurement.
 - Keep the visible list in a flat array of indices into struct-of-arrays data, so the cull loop touches few cache lines ([CPU optimisation](../cpu-optimization.md), [memory and cache](../memory-and-cache.md)).
 - For stereo, cull once with a frustum wide enough for both eyes ([stereo engineering](stereo-engineering.md#what-the-second-eye-costs)).
@@ -34,7 +34,7 @@ Practical points that follow from known costs:
 
 ### Indoor against outdoor
 
-Indoor scenes have strong occluders (walls), so portals or precomputed cell visibility can remove most of the world. Outdoor scenes have few occluders, so distance-based culling and LOD (below) usually matter more than occlusion tests. This is the review's suggestion (coffeepot4.md section 7), not a source-measured finding; no source fetched for this page contains a 3DS number for either.
+Indoor scenes have strong occluders (walls), so portals or precomputed cell visibility can remove most of the world. Outdoor scenes have few occluders, so distance-based culling and LOD (below) usually matter more than occlusion tests. This is general graphics practice `[hypothesis]`, not a source-measured finding; no source fetched for this page contains a 3DS number for either.
 
 ## Front-to-back ordering and the depth test
 
@@ -63,7 +63,7 @@ Sorting opaque objects by material first (to batch) and by distance second is a 
 | Mesh LOD | Two or three versions of a model switched by distance | Storage is the sum of actual LOD resources plus overhead; sharing textures/materials changes it. A 100% + 50% + 20% geometry example totals 170%, not 300%. Authoring effort and transition visibility vary. |
 | Imposters (a flat textured quad in place of a distant model) | One quad instead of hundreds of triangles | Works on a handheld screen, where distant objects are a few pixels |
 | Skeleton LOD | Fewer bones or no skinning when far | Skinning is vertex work; whether it is on the CPU or in a shader matters |
-| Animation rate reduction | Update distant characters every 2nd or 4th frame, or use precomputed poses | The review lists this; the wiki has no measurement |
+| Animation rate reduction | Update distant characters every 2nd or 4th frame, or use precomputed poses | No wiki measurement `[hypothesis]` |
 | Instance budget | A fixed cap of animated characters per frame | Set from a measured per-character cost, not a guess |
 
 Where the cost lands depends on where skinning happens. The PICA200 vertex shader has 96 float uniform registers `c0-c95` ([shader programming](pica200-shader-programming.md)), which caps how many bone matrices a single draw can carry `[hypothesis]` on the exact limit for a skinning design; check that page before choosing a skeleton layout. CPU skinning keeps the shader simple but spends Old 3DS CPU time; the choice is a measurement.
@@ -82,7 +82,7 @@ Lighting a scene dynamically costs fragment-lighting work and, for each light, e
 | Blob or projected shadow | A translucent dark quad under the character | One more draw; sort with other translucent draws |
 | Painted highlights and fake reflections | Authored into the texture or an environment texture | Art time; no runtime cost beyond the texture |
 
-Whether baked lighting is faster on the 3DS than the fragment-lighting hardware was not measured; the point of the table is that baked work costs no per-frame CPU time, and that is `[documented]` by construction (nothing is computed). Resident Evil: Revelations and Shovel Knight are cited in the review as examples of asset design lowering run-time cost; the Shovel Knight remark (replacing complex 3D backgrounds with flat images because of VRAM) and Capcom's effects list are secondary claims there and are not repeated here as facts; see the commercial case studies for any that were fetched.
+Whether baked lighting is faster on the 3DS than the fragment-lighting hardware was not measured; the point of the table is that baked work costs no per-frame CPU time, and that is `[documented]` by construction (nothing is computed).
 
 ## 2.5D: 2D character quads in a 3D scene
 
@@ -167,8 +167,6 @@ Nothing on that page states a performance result, an ordering rule or a culling 
 
 ## Sources
 
-- kohjoh project notes (private repository, no public revision yet; `docs/chatlog06.md`, read 2026-11-13) — frustum census of one captured DS-port frame.
 - [3dbrew: GPU/Internal Registers](https://www.3dbrew.org/wiki/GPU/Internal_Registers) — early depth registers (local mirror in `private_please_gitignore/3dbrew`).
 - [3dbrew: Nintendo OpenGL](https://www.3dbrew.org/wiki/Nintendo_OpenGL) — retail OpenGL wrapper notes, fetched 2026-11-11.
 - [citro3d](https://github.com/devkitPro/citro3d) — `source/effect.c`, `source/base.c`.
-- coffeepot4.md (external review, private) — section 7; treated as a secondary source.

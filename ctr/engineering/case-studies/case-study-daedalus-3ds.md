@@ -6,7 +6,7 @@ An N64 emulator for 3DS that runs commercial games at reduced speed by recompili
 
 - Evidence: facts read in the vendored tree are `[documented]` with the source file. Unverified public claims are `[reported]`. Performance inferences are `[hypothesis]` until measured. See [evidence labels](../../../AGENTS.md).
 - Source: [masterfeizz/DaedalusX64-3DS](https://github.com/masterfeizz/DaedalusX64-3DS) commit `31c5e56` (2022-10-17; see [source versions](../source-versions.md)).
-- Old 3DS is the default. The tree calls `osSetSpeedupEnable(true)` unconditionally and uses `APT_CheckNew3DS` only to switch on the 800-pixel wide mode (`SysCTR/main.cpp` lines 94-101) [documented]; faster-hardware-only items are marked **New 3DS:**.
+- Old 3DS is the default. The tree calls `osSetSpeedupEnable(true)` unconditionally and uses `APT_CheckNew3DS` only to switch on the 800-pixel wide mode (`Source/SysCTR/main.cpp` lines 94-101) [documented]; faster-hardware-only items are marked **New 3DS:**.
 
 Jargon: the **[ARM11](../../glossary.md#arm11)** is the 3DS CPU; **[PICA200](../../glossary.md#pica200)** is the GPU; a **[display list](../../glossary.md#display-list)** is the N64 drawing-command stream; **[FCRAM](../../glossary.md#fcram)** is main memory and **[VRAM](../../glossary.md#vram)** is fast GPU memory; a **[draw call](../../glossary.md#draw-call)** is one request to draw triangles; **[V-blank](../../../glossary.md#vblank)** is the pause between screen refreshes.
 
@@ -63,6 +63,6 @@ Right: the threshold-10 ladder, the RSP task switch, mux-keyed combiner caching,
 - Combiner-state cache hit rate per game? The map exists but publishes no statistics.
 ## Sources
 
-[masterfeizz/DaedalusX64-3DS](https://github.com/masterfeizz/DaedalusX64-3DS) commit `31c5e56` (2022-10-17), files under `Source/`: `SysCTR/main.cpp` (model check, clock, `pglInitEx`, wide mode); `Core/Dynamo.cpp` (hot threshold 10 at line 63, fragment cache 8,192 + 1,024 at line 61); `SysCTR/DynaRec/arm/CodeBufferManagerARM.cpp` (8 MB code buffer at line 32); `Core/RSP_HLE.cpp`; `SysCTR/HLEGraphics/` (`RendererCTR.cpp`, `GraphicsPluginCTR.cpp`: pacing thresholds); `SysCTR/Graphics/GraphicsContextCTR.cpp` (30,000 vertices at line 95); `SysCTR/HLEAudio/` (`AudioOutput.cpp`: six 512-sample buffers; `AudioPluginCTR.cpp`: New 3DS worker at priority `0x18` on core 2); `SysCTR/Input/InputManagerCTR.cpp`; `Core/Save.cpp`, `PIF.cpp`.
+[masterfeizz/DaedalusX64-3DS](https://github.com/masterfeizz/DaedalusX64-3DS) commit `31c5e56` (2022-10-17), files under `Source/`: `Source/SysCTR/main.cpp` (model check, clock, `pglInitEx`, wide mode); `Core/Dynamo.cpp` (hot threshold 10 at line 63, fragment cache 8,192 + 1,024 at line 61); `SysCTR/DynaRec/arm/CodeBufferManagerARM.cpp` (8 MB code buffer at line 32); `Core/RSP_HLE.cpp`; `SysCTR/HLEGraphics/` (`RendererCTR.cpp`, `GraphicsPluginCTR.cpp`: pacing thresholds); `SysCTR/Graphics/GraphicsContextCTR.cpp` (30,000 vertices at line 95); `SysCTR/HLEAudio/` (`AudioOutput.cpp`: six 512-sample buffers; `AudioPluginCTR.cpp`: New 3DS worker at priority `0x18` on core 2); `SysCTR/Input/InputManagerCTR.cpp`; `Core/Save.cpp`, `PIF.cpp`.
 
 - [Case studies: three large 3DS ports](case-studies-ports.md) — companion page; the G-Diffuser GPU-busy figure cited above is from there `[reported]`.

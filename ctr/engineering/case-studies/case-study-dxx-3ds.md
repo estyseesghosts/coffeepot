@@ -61,5 +61,5 @@ Each rule is a `[hypothesis]` generalised from this port until measured on your 
 
 ## Sources
 
-- [RossMeikleham/DXX-3DS](https://github.com/RossMeikleham/DXX-3DS) commit `cdb4cc3` (2018-12-07; see [source versions](../source-versions.md)): `README.md` (assets, music fallback, known issues); `d1/arch/sdl/gr.c` (320x240 at line 97), `init.c`, `event.c`, `digi_mixer_music.c`; `d1/main/inferno.c` (8 MB `__stacksize__` at line 37); `make_3ds.sh`, `Dockerfile`.
+- [RossMeikleham/DXX-3DS](https://github.com/RossMeikleham/DXX-3DS) commit `cdb4cc3` (2018-12-07; see [source versions](../source-versions.md)): `README.md` (assets, music fallback, known issues); `d1/arch/sdl/gr.c` (320x240 at lines 98-99), `init.c`, `event.c`, `digi_mixer_music.c`; `d1/main/inferno.c` (8 MB `__stacksize__` at line 37); `make_3ds.sh`, `Dockerfile`.
 - libctru `libctru/source/system/stack_adjust.s` — default 32 KB `__stacksize__` (see [source versions](../source-versions.md)).

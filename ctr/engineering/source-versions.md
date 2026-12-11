@@ -26,7 +26,7 @@ Checked in November 2026.
 | [Quake2CTR](https://github.com/masterfeizz/Quake2CTR) | `993114e` | 2022-10-30 | — | Quake2CTR case study |
 | [re3onN3ds](https://github.com/wabisuke-dev/re3onN3ds) | `3233ffe1` | 2021-09-03 | upstream re3, no 3DS code | re3 case study |
 | [sm64_3ds](https://github.com/sm64-port/sm64_3ds) | `0a82ae2` | 2020-08-03 | — | older SM64 case study |
-| [sm64ds-enhanced](https://github.com/ethanseagull/sm64ds-enhanced) | `3f6dbc1` | 2026-11-08 | — | SM64 DS case study |
+| [sm64ds-enhanced](https://github.com/mirusu400/sm64ds-enhanced) | `3f6dbc1` | 2026-11-08 | — | SM64 DS case study |
 | [Sonic-CD-11-3DS](https://github.com/SaturnSH2x2/Sonic-CD-11-3DS) | `8b30cf6` | 2025-02-24 | — | Sonic CD case study |
 | [srb2_3ds](https://github.com/derrekr/srb2_3ds) | `e8726772` | 2026-05-03 | — | SRB2 case study |
 | [vril-engine](https://github.com/nzp-team/vril-engine) | `9a26605` | 2026-11-08 | — | Vril case study |
@@ -59,7 +59,7 @@ The devkitPro packages used to build every code example and benchmark (from `pac
 | ---- | ----- | ------ | -------- | ------- | ------- |
 | `membench`, `flushbench`, `drawbench` | [benchmarks](../benchmarks/README.md) | yes | not run | run: 5 sessions, default variant, no errors ([results](../benchmarks/README.md#hardware-runs)) | run: 3 sessions at 268 MHz, no errors |
 | 3dslink logging setup | [debugging](debugging.md#logging-over-the-network-3dslink) | yes | not run | not run | not run |
-| Hardware performance counter helper | [CPU optimisation](cpu-optimization.md#hardware-performance-counters) | yes | not run | not run | not run |
+| Hardware performance counter helper (the page's helper as written; `icachebench` is a separate implementation, row below) | [CPU optimisation](cpu-optimization.md#hardware-performance-counters) | yes | not run | not run as written | not run as written |
 | Job queue / worker thread (bounded shutdown rewrite) | [threading](threading.md#a-worker-thread-pattern) | yes (stub `main`, `-Wall -Wextra`) | not run | not run | not run |
 | APT hook logger, worker pause, software keyboard | [application lifecycle](application-lifecycle.md#a-complete-example) | yes (direct `arm-none-eabi-gcc` link to ELF, `-Wall -Wextra`) | not run | not run | not run |
 | Two-generation checksummed save manager (+ fault-injection build) | [filesystem and saves](filesystem-and-saves.md#a-two-generation-save-manager) | yes (same method) | not run | not run | not run |
@@ -86,7 +86,7 @@ The devkitPro packages used to build every code example and benchmark (from `pac
 | 2D tile renderer (four tile strategies, texture/shape/bottom-screen/edit modes, scripted CSV mode; 30 configurations) | [2D tile renderer](PICA200/2d-tile-renderer.md#verification-status) | yes (`-Wall -Wextra`, linked to ELF; strategies 1 and 2 with picasso-assembled shader) | picture check: 17 variants identical at one frame (top-screen picture, bottom-screen bytes) | the 20 suite configurations ran (1 session, no errors; 4 also ran twice standalone); pictures compared only in the emulator; the other 10 not run | the 20 suite configurations ran at 268 MHz (1 session, no errors) |
 | Texture swizzle function | [2D rendering](PICA200/rendering-2d.md#generating-a-texture-in-code) | yes; algorithm matches `tex3ds -r` output for a 16x16 RGBA8 image (host check) | not run | not run | not run |
 | PICA Lab (offscreen raster/edge/TEV/blend captures, `perf`/`perf2`/`timing_iso` timing) | [PICA Lab](../benchmarks/pica-lab/README.md) | v0.7 yes (`-Wall -Wextra`, devkitARM r68) | not run | v0.3-v0.6 run (runs 003-017; run 008 recorded no cases; v0.6 x 3 with no errors); timing from those runs is provisional (pre-v0.7 synchronisation); v0.7 not run | not run |
-| Frame and render-target fragments | [GPU rendering](PICA200/gpu-rendering.md#anatomy-of-a-frame) | taken from `3ds-examples/graphics/gpu/simple_tri`, which builds | — | — | — |
+| Frame and render-target fragments | [GPU rendering](PICA200/gpu-rendering.md#anatomy-of-a-frame) | yes (taken from `3ds-examples/graphics/gpu/simple_tri` at `be2001fee`; devkitARM r68) | not run | not run | not run |
 
 Fragments that are not complete programs were compiled inside a minimal `main` with stub functions.
 
@@ -126,14 +126,14 @@ Facts re-checked against primary sources in this pass (November 2026), all consi
 
 ## Sources
 
-- Local clones of the repositories above at the listed commits; `pacman -Q` output from the devkitPro installation used to build the examples.
-- [citro2d `source/base.c`](https://github.com/devkitPro/citro2d/blob/master/source/base.c) — batching behaviour.
+- The pinned commits and installed package versions in the tables above — local clones of those repositories at the listed commits, and `pacman -Q` output from the devkitPro installation used to build the examples.
+- [citro2d `source/base.c` at `147b02aae021da61b1f620446ad2892ecc45411e`](https://github.com/devkitPro/citro2d/blob/147b02aae021da61b1f620446ad2892ecc45411e/source/base.c) — batching behaviour.
 
 ## Additional sources read in the November 2026 review pass
 
-- 3dbrew mirror pages behind [PICA200 command pipeline](PICA200/pica200-command-pipeline.md) and [PICA200 shader programming](PICA200/pica200-shader-programming.md): GPU/Programming Guide (oldid 22469, 16 Dec 2023); other GPU pages as in the private mirror.
+- 3dbrew mirror pages behind [PICA200 command pipeline](PICA200/pica200-command-pipeline.md) and [PICA200 shader programming](PICA200/pica200-shader-programming.md): GPU/Programming Guide (oldid 22469, 16 Dec 2023), GPU/Internal Registers (oldid 23943, 18 Oct 2026), GPU/Pitfalls (oldid 23703, 1 Nov 2025) and GPU/Shader Instruction Set (oldid 22377, 2 Oct 2023).
 - picasso `d522455`: constants `MAX_VSH_SIZE` 512 and `MAX_OPDESC` 128 read from source.
 - `tex3ds` 2.3.0 and `mkbcfnt` (general-tools 1.4.4): `--help` output re-read from the installed binaries; accepted format spellings were not exercised by running conversions.
 - citro2d 1.7.0: `base.o` of the installed `libcitro2d.a` disassembled with `arm-none-eabi-objdump` (screen target creation, `C2D_Prepare` depth test, `C2D_Init` buffer sizes, `C2D_TargetClear`, `C2D_DrawRectangle` capacity check); `tex3ds` 2.3.0 test conversions (raw layout, `.t3x` subtexture values; the short options -a, -b and -c are rejected by the installed Windows binary although `--help` lists them).
-- Third-party case-study sources (all `[reported]`, fetched November 2026, commits not pinned): the G-Diffuser postmortem (hypnotize.works/gdx-3ds/postmortem/native.html, entries dated 2026-08-11 to 2026-10-26) and `docs/NATIVE-RENDERER.md` (github.com/cruxxxxxx/gdx-3ds); the Super Mario 64 3DS port README (Wyatt-James/sm64-3ds-port); the Ocarina of Time port research (Andresac90/OOT-64-3DS-Port, `docs/3ds-native-speed-research.md`). Used on [case studies: ports](case-studies/case-studies-ports.md), [renderer architecture](PICA200/renderer-architecture.md) and the replay section of [PICA200 command pipeline](PICA200/pica200-command-pipeline.md). Figures were matched against raw downloads of each page; the chart-label counts noted on the case-study page were not.
+- Third-party case-study sources (all `[reported]`, fetched November 2026, commits not pinned): the G-Diffuser postmortem (hypnotize.works/gdx-3ds/postmortem/native.html, entries dated 2026-08-11 to 2026-10-26) and `docs/NATIVE-RENDERER.md` (github.com/cruxxxxxx/gdx-3ds); the Super Mario 64 3DS port README (Wyatt-James/sm64-3ds-port); the Ocarina of Time port research (Andresac90/OOT-64-3DS-Port, `docs/3ds-native-speed-research.md`). Used on [case studies: ports](case-studies/case-studies-ports.md), [renderer architecture](PICA200/renderer-architecture.md) and the replay section of [PICA200 command pipeline](PICA200/pica200-command-pipeline.md). The pages were fetched; exact wording was not checked line by line, and the chart-label counts noted on the case-study page were not matched.
 - Commercial developer accounts (Nintendo Life, Digital Trends, Siliconera, Iwata Asks) used on [case studies: commercial games](case-studies/case-studies-commercial.md) and [stereo engineering](PICA200/stereo-engineering.md); prose only, no code.

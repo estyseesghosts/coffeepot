@@ -81,7 +81,7 @@ The kernel page covers what the calls mean in practice (threads, scheduling, syn
 | `0x3C` | Y | Y | Y | `Break(BreakReason reason)`; also `Break(BreakReason debugReason, const void* croInfo, u32 croInfoSize)` | The second form is used for LOAD_RO/UNLOAD_RO |
 | `0x3D` | Y | Y | Y | `OutputDebugString(void const, int)` | Does nothing on non-debug units. |
 | `0x3E` | Y | N | N | `ControlPerformanceCounter(unsigned long long, int, unsigned int, unsigned long long)` |  |
-| `0x47` | Y | N | N | `Result CreatePort(Handle* portServer, Handle* portClient,  const char* name, s16 maxSessions)` | Setting name=NULL creates a private port not accessible from svcConnectToPort. |
+| `0x47` | Y | N | N | `Result CreatePort(Handle* portServer, Handle* portClient,  const char* name, s32 maxSessions)` | Setting name=NULL creates a private port not accessible from svcConnectToPort. |
 | `0x48` | Y | N | N | `Result CreateSessionToPort(Handle* session, Handle port)` |  |
 | `0x49` | Y | N | N | `Result CreateSession(Handle* sessionServer, Handle* sessionClient)` |  |
 | `0x4A` | Y | N | N | `Result AcceptSession(Handle* session, Handle port)` |  |
@@ -125,7 +125,7 @@ The kernel page covers what the calls mean in practice (threads, scheduling, syn
 | `0x77` | Y | N | N | `Result SetProcessResourceLimits(Handle KProcess, Handle KResourceLimit)` |  |
 | `0x78` | Y | N | N | `Result CreateResourceLimit(Handle *KResourceLimit)` |  |
 | `0x79` | Y | N | N | `Result SetResourceLimitLimitValues(Handle res_limit, LimitableResource* resource_type_list, s64* resource_list, u32 count)` |  |
-| `0x7A` | Y | N | Y | `AddCodeSegment (unsigned int Addr, unsigned int Size)` | Stubbed on NATIVE_FIRM beginning with 2.0.0-2. Used during TWL_FIRM boot. |
+| `0x7A` | Y | N | Y | `AddCodeSegment (unsigned int Addr, unsigned int Size)` | Stubbed on NATIVE_FIRM beginning with 2.0.0-2. Used during TWL_FIRM boot [reverse-engineered: 3dbrew SVC]. |
 | `0x7B` | Y | Y | N | `Backdoor(unsigned int CodeAddress)` | This is used on ARM9 NATIVE_FIRM. No ARM11 processes have access to it without some form of kernelhax, and this was removed on 11.0.0-33 (for ARM11). |
 | `0x7C` | Y | Y | Y | `KernelSetState(unsigned int Type, ...)` | The type determines the args to be passed |
 | `0x7D` | Y | N | N | `Result QueryProcessMemory(MemInfo *Info, unsigned int *Out, Handle KProcess, unsigned int Addr)` |  |
@@ -170,7 +170,7 @@ The linear mapping base depends on the process and kernel release: 3dbrew report
 
 ### Interrupts and DMA
 
-`svcBindInterrupt` registers an event or semaphore in the global interrupt table for an interrupt ID. Interrupts 0-14 and 16-31 can never be bound, whatever the process's exheader interrupt flags say, and the flags are not checked when binding interrupt 15. The "level-high active / manual clear" argument must be false when binding a semaphore (otherwise `0xD8E007EE`, invalid combination). Binding an ID that already has an object returns `0xD8E007F0`. Applications wait for the interrupt with `WaitSynchronization` on the handle. The CTR SDK calls `svcBreak` when `svcStartInterProcessDma` returns an error (except a few values), so on retail a system module whose DMA request fails terminates [documented: 3dbrew SVC].
+`svcBindInterrupt` registers an event or semaphore in the global interrupt table for an interrupt ID. Interrupts 0-14 and 16-31 can never be bound, whatever the process's exheader interrupt flags say, and the flags are not checked when binding interrupt 15. The "level-high active / manual clear" argument must be false when binding a semaphore (otherwise `0xD8E007EE`, invalid combination). Binding an ID that already has an object returns `0xD8E007F0`. Applications wait for the interrupt with `WaitSynchronization` on the handle. The CTR SDK calls `svcBreak` when `svcStartInterProcessDma` returns an error (except a few values), so on retail a system module whose DMA request fails terminates [reverse-engineered: 3dbrew SVC].
 
 ### Debugging calls
 
@@ -282,6 +282,7 @@ The standard 3DS result layout applies (see [kernel](kernel.md#kernel-errors)).
 | `0xD9000402` | Invalid memory permissions for `svcStartInterProcessDma` buffers |
 | `0xD9001814` | Failed unprivileged load or store (wrong memory permissions) |
 | `0xD9001BF7` | The kernel got a pointer to an object of the wrong type |
+| `0xD920060D` | `WaitSynchronizationN` (wait-all) could not acquire every object and the thread is marked for termination [reverse-engineered: Subv kernel-scheduling notes] |
 | `0xD92007EA` | `svcCreateMemoryBlock` by a process of the application memory type with `addr` 0 |
 | `0xE0E01BF5` | Invalid address |
 | `0xF8C007F4` | Invalid `KernelSetState` type or parameters; also returned by every stubbed SVC |
@@ -341,3 +342,4 @@ Homebrew normally uses the wrappers in [libctru](../homebrew/libctru.md). Anythi
 - [3dbrew: Multi-threading](https://www.3dbrew.org/wiki/Multi-threading) — `ArbitrationType`, `StartupInfo`, thread calls.
 - [3dbrew: KEventInfo](https://www.3dbrew.org/wiki/KEventInfo) — kernel-side debug event layout.
 - [Luma3DS `k11_extension`](https://github.com/LumaTeam/Luma3DS) — `svc.c`, `svc/*.c`, `include/kernel.h` for the replaced and added calls.
+- [Subv, Kernel synchronization](https://gist.github.com/Subv/02f29bd9f1e5deb7aceea1e8f019c8f4/raw/d974d3d1b540936355c054ab7dc45658e16a8a5f/kernel_scheduling.md) — `WaitSynchronizationN` termination result `0xD920060D` and rescheduling notes.

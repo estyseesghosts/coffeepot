@@ -10,10 +10,10 @@ This page prevents wasting hardware time rediscovering established behavior. Sou
 - **Hotspot profiler:** `0x1EF00064` enable, `0x1EF00068` interval control, `0x1EF0006C` FIFO; 4 words contain 8 x u16 counters. Interval length <3 appears unreliable. Each interval increments one counter; stage labels are educated guesses. https://www.3dbrew.org/wiki/GPU/External_Registers . The question is the *physical meaning*, sampling and restrictions, not discovering that there are eight counters.
 - **Framebuffer cache:** explicit flush and invalidate commands exist; invalidate does not flush. https://www.3dbrew.org/wiki/GPU/Internal_Registers . Barrier semantics under particular operations remain worth testing.
 - **PPF display transfer constraints:** tiled→linear transfer has width/height alignment and restricted format-conversion combinations. Unsupported configurations may lack completion interrupt or hang GPU. https://www.3dbrew.org/wiki/GPU/External_Registers . Keep a whitelist.
-- **Citro3D render queue:** `C3D_GetDrawingTime()` records queued GPU time, including tasks chained in its queue; don't equate it to shader runtime. `C3D_SyncDisplayTransfer()` ensures queue ordering and a PPF completion wait when called outside a frame. See https://github.com/devkitPro/citro3d/blob/master/source/renderqueue.c .
+- **Citro3D render queue:** `C3D_GetDrawingTime()` records queued GPU time, including tasks chained in its queue; don't equate it to shader runtime. `C3D_SyncDisplayTransfer()` ensures queue ordering and a PPF completion wait when called outside a frame. See https://github.com/devkitPro/citro3d/blob/9f21cf7b380ce6f9e01a0420f19f0763e5443ca7/source/renderqueue.c .
 - **Supported GSP performance log:** `GSPGPU_SetPerfLogMode` and `GSPGPU_GetPerfLog` exist; first frame may be invalid and cumulative durations must be differenced. See libctru header and https://rust3ds.github.io/ctru-rs/crates/ctru_sys/fn.GSPGPU_GetPerfLog.html . No published measurement is assumed.
-- **GAS is not a blank page:** Citro3D already contains experimental GAS support, `source/gas.c`. https://github.com/devkitPro/citro3d/blob/master/source/gas.c . Its real-hardware semantics and emulator coverage remain research topics.
-- **VRAM banks:** modern libctru exposes per-bank allocation. Citro3D's `C3D_RenderTargetCreate` explicitly attempts placing depth in the other bank from color. This is evidence that placement is part of the design, **not** proof of any particular throughput gain. https://github.com/devkitPro/citro3d/blob/master/source/renderqueue.c .
+- **GAS is not a blank page:** Citro3D already contains experimental GAS support, `source/gas.c`. https://github.com/devkitPro/citro3d/blob/9f21cf7b380ce6f9e01a0420f19f0763e5443ca7/source/gas.c . Its real-hardware semantics and emulator coverage remain research topics.
+- **VRAM banks:** modern libctru exposes per-bank allocation. Citro3D's `C3D_RenderTargetCreate` explicitly attempts placing depth in the other bank from color. This is evidence that placement is part of the design, **not** proof of any particular throughput gain. https://github.com/devkitPro/citro3d/blob/9f21cf7b380ce6f9e01a0420f19f0763e5443ca7/source/renderqueue.c .
 
 ## Prior art to inspect before investing in each experiment
 
@@ -26,7 +26,7 @@ This page prevents wasting hardware time rediscovering established behavior. Sou
 7. https://github-wiki-see.page/m/Zapeth/citra/wiki/Archive-of-3DS-Tests — index of old hardware tests; some original links may be stale.
 8. https://github.com/devkitPro/3ds-examples/tree/master/graphics/gpu — known-good shaders, geometry examples, legal PICA state sequences.
 9. https://github.com/azahar-emu/azahar — emulator interpreter/JIT/render paths; search comments with `TODO`, shader approximations, rasterization, GAS and command processor.
-10. https://github.com/Tkibbs14/gc3ds — N3DS PICA measurements useful for generating questions but **not** interchangeable with Old 3DS data.
+10. https://github.com/Tkibbs14/gc3ds — New 3DS PICA measurements useful for generating questions but **not** interchangeable with Old 3DS data.
 11. https://www.3dbrew.org/wiki/GPU/Programming_Guide — exact command-list semantics.
 12. https://www.3dbrew.org/wiki/GPU/Primitive_Engine — underdocumented PE / variable-size primitive behavior.
 

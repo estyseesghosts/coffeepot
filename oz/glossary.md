@@ -64,7 +64,7 @@ The read-only filesystem embedded in a packaged title's data container. Switch 2
 
 ### ExeFS
 
-The executable filesystem inside a packaged title, holding the main program and its modules. It is the container that the loader ultimately maps into memory; see [system and security](software/system.md).
+See the global entry: [ExeFS](../glossary.md#exefs). On Switch 2 it is the container that the loader ultimately maps into memory; see [system and security](software/system.md).
 
 <a name="nax"></a>
 

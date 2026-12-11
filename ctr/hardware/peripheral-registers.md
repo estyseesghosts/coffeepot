@@ -82,7 +82,7 @@ For the wake masks, 3dbrew lists bit 1 as the button condition, bit 3 shell open
 
 For legacy input, selected mask bits substitute the corresponding value in `LGY_HIDEMU_PAD`; unselected bits continue to reflect `HID_PAD`. 3dbrew describes this mechanism being used to prevent menu button presses from reaching a DS/GBA program. The GPIO and card-detect override pairs are separate (`0x10141114`/`0x10141116` and `0x10141118`/`0x10141119`). Do not conflate the legacy guest's overridden view with the physical input register.
 
-**New 3DS:** 3dbrew lists `PDN_MVD_CNT` at `0x10141240` and extra SoC/power controls at `0x10141300`, `0x10141304` and `0x10141310`–`0x10141313`; they are not Old 3DS controls. Its saved page says the SoC-mode register reads zero on Old 3DS. See [New 3DS extras](../engineering/new-3ds-qtm-and-mvd.md) and [CPU](cpu.md#new-3ds-extra-cores).
+**New 3DS:** 3dbrew lists `PDN_MVD_CNT` at `0x10141240` and extra SoC/power controls at `0x10141300`, `0x10141304` and `0x10141310`–`0x10141313`; they are not Old 3DS controls. Its saved page says the SoC-mode register (`PDN_LGR_SOCMODE` at `0x10141300`) reads zero on Old 3DS and encodes modes 0=CTR+256 MHz, 1=LGR2+256 MHz, 2=LGR1+256 MHz, 3=LGR1+536 MHz and 5=LGR2+804 MHz [reverse-engineered: 3dbrew PDN Registers]. See [New 3DS extras](../engineering/new-3ds-qtm-and-mvd.md) and [CPU](cpu.md#new-3ds-extra-cores).
 
 ## Homebrew notes
 

@@ -86,7 +86,7 @@ All `graphics/gpu` examples use citro3d (`C3D_*`) except those marked citro2d (`
 | `audio/ogg-vorbis-decoding` | Threaded Ogg Vorbis streaming from RomFS with `libvorbisidec`; README says it is fast enough "even on O3DS" (Old 3DS) | [audio](../engineering/audio.md), [asset pipeline](../engineering/PICA200/asset-pipeline.md#audio) |
 | `audio/opus-decoding` | Same design with `opusfile`; README also says fast "even on O3DS" | [audio](../engineering/audio.md) |
 | `audio/modplug-decoding` | Tracker module playback with `libmodplug` | [audio](../engineering/audio.md) |
-| `audio/mic` | `micInit` with a `0x30000`-byte buffer, `MICU_StartSampling` (PCM16 signed, 16360 Hz sample-rate constant), reading `micGetLastSampleOffset`; plays the recording back through **CSND**, not ndsp. README: about 32 seconds fit in the default buffer | none yet for the microphone ([I/O and peripherals](../hardware/io-and-peripherals.md), [services](../software/services.md)) |
+| `audio/mic` | `micInit` with a `0x30000`-byte buffer, `MICU_StartSampling` (PCM16 signed, 16360 Hz sample-rate constant), reading `micGetLastSampleOffset`; plays the recording back through **CSND**, not ndsp. README: about 32 seconds fit in the default buffer. The arithmetic disagrees: `0x30000` bytes at the real rate behind `MICU_SAMPLE_RATE_16360` — 16364.479 Hz PCM16 mono, the suffix being the enum name rather than the exact rate — is 196608 / 32728.958 B/s, about 6.0 seconds [documented: libctru `include/3ds/services/mic.h:20` (`MICU_SAMPLE_RATE_16360 = 16364.479 Hz`), 3ds-examples `audio/mic/README.md` ("Roughly 32 seconds") and `audio/mic/source/main.c` (`micbuf_size = 0x30000`, `MICU_SAMPLE_RATE_16360`, PCM16 signed) at the pinned commit] | none yet for the microphone ([I/O and peripherals](../hardware/io-and-peripherals.md), [services](../software/services.md)) |
 
 The audio README states the shared requirement: homebrew needs `sdmc:/3ds/dspfirm.cdc`, obtainable from Luma3DS via Rosalina *Miscellaneous options... > Dump DSP firmware* ([Luma3DS](luma3ds.md#rosalina-menu-map)); an emulator that emulates the DSP at high level (the README names Citra) accepts a 0-byte file.
 
@@ -129,5 +129,5 @@ The audio README states the shared requirement: homebrew needs `sdmc:/3ds/dspfir
 
 ## Sources
 
-- [devkitPro/3ds-examples](https://github.com/devkitPro/3ds-examples) — every directory's source and README, local clone read in full for this page.
+- [devkitPro/3ds-examples](https://github.com/devkitPro/3ds-examples/tree/be2001fee08cf8ec7d3366e095e83f6f75da8942) (pinned `be2001f`, as in [source versions](../engineering/source-versions.md)) — every directory's source and README, local clone read in full for this page.
 - [3dbrew: Homebrew Libraries and Tools](https://www.3dbrew.org/wiki/Homebrew_Libraries_and_Tools) — `amiitool` and related tools.

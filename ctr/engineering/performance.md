@@ -34,7 +34,7 @@ A `.3dsx` started by Luma3DS gets a generated **[extended header](../glossary.md
 
 ### CPU time: the system tick
 
-`svcGetSystemTick()` returns a 64-bit counter running at the base ARM11 clock, `SYSCLOCK_ARM11` = 268,111,856 Hz, on all models and in every New 3DS clock mode [documented: libctru `os.h` defines `CPU_TICKS_PER_MSEC` from `SYSCLOCK_ARM11`]. Reading it is a system call, so it is cheap but not free; time blocks of work, not individual pixels.
+`svcGetSystemTick()` returns a 64-bit counter. libctru `os.h` defines the base ARM11 clock, `SYSCLOCK_ARM11` = 268,111,856 Hz, and derives `CPU_TICKS_PER_MSEC` from it [documented: `os.h`]; it does not state that the tick counter itself runs at that rate on all models and in every New 3DS clock mode, so that last claim is unverified `[hypothesis]`. Reading it is a system call, so it is cheap but not free; time blocks of work, not individual pixels.
 
 `TickCounter` wraps it: `osTickCounterStart(&c)` records a reference, `osTickCounterUpdate(&c)` stores the elapsed ticks, `osTickCounterRead(&c)` returns milliseconds as a `double` [documented: `os.h`, `source/os.c`]. Keep raw `u64` ticks in hot code and convert once per report: on the ARM11, 64-bit division and `double` arithmetic are comparatively expensive (see [CPU-side habits](#cpu-side-habits)).
 
@@ -93,9 +93,9 @@ Since libctru 2.5.0, `GSPGPU_SetPerfLogMode(true)` and `GSPGPU_GetPerfLog(&log)`
 
 From [PICA Lab](../benchmarks/pica-lab/README.md), one Old 3DS, firmware 023A0000, 256x256 RGBA8 target, depth/blend/texture off. **Provisional:** the harness up to v0.6 read the timers after `C3D_FrameSync()` (the first bullet above), so no sample was checked against its submission. Frames as small as these very likely finished before the V-blank, but that was not verified; v0.7 waits for the queue and has not run yet.
 
-- **No measured drawing-time floor.** For every non-empty workload in runs 003-005, `C3D_GetDrawingTime()` read the P3D time plus 143-149 µs (92 µs P3D → 0.235 ms; 1746 µs → 1.895 ms). An earlier reading of a 235 µs "floor" came from the empty variant, which submitted nothing and re-read the previous frame's value (39 of 40 empty readings bit-identical to the preceding frame's). The constant 143-149 µs is consistent with completion latency on top of command-list time `[hypothesis]`.
-- **P3D can report display-frame multiples.** For 3-pixel-leg triangles in batches of 1 to 256 (and 4-pixel legs in a batch of 256), P3D read 50-184 ms (3 to 11 × 16.67 ms) while `C3D_GetDrawingTime()` read 0.15-0.2 ms. Larger batches (512), 8-pixel legs and the same triangles drawn 4 or 16 times in one frame read 28-1284 µs with almost no anomaly. The anomalous frames did take extra wall time, about 16-44 ms per case in the run log, but less than P3D claimed. Cause unknown; whether P3D or the frame is stretched, and where, is what PICA Lab v0.7 is built to show. Do not treat one P3D reading as a per-draw GPU time without checking it against the drawing time and the wall time to queue idle.
-- **This experiment resolved no additional GPU cost per draw call.** 768 triangles took 420-423 µs of P3D in 1, 16, 64 or 256 draws; the 9.6 µs per draw is CPU ([above](#citro3ds-two-timers)). The provisional timing method does not establish that GPU draw overhead is zero or unmeasurable in other workloads.
+- **No measured drawing-time floor.** For every non-empty workload in runs 003-005, `C3D_GetDrawingTime()` read the P3D time plus 143-149 µs (92 µs P3D → 0.235 ms; 1746 µs → 1.895 ms) `[measured: Old 3DS, firmware 023A0000]`. An earlier reading of a 235 µs "floor" came from the empty variant, which submitted nothing and re-read the previous frame's value (39 of 40 empty readings bit-identical to the preceding frame's). The constant 143-149 µs is consistent with completion latency on top of command-list time `[hypothesis]`.
+- **P3D can report display-frame multiples.** For 3-pixel-leg triangles in batches of 1 to 256 (and 4-pixel legs in a batch of 256), P3D read 50-184 ms (3 to 11 × 16.67 ms) while `C3D_GetDrawingTime()` read 0.15-0.2 ms `[measured: Old 3DS, firmware 023A0000]`. Larger batches (512), 8-pixel legs and the same triangles drawn 4 or 16 times in one frame read 28-1284 µs with almost no anomaly. The anomalous frames did take extra wall time, about 16-44 ms per case in the run log, but less than P3D claimed. Cause unknown; whether P3D or the frame is stretched, and where, is what PICA Lab v0.7 is built to show. Do not treat one P3D reading as a per-draw GPU time without checking it against the drawing time and the wall time to queue idle.
+- **This experiment resolved no additional GPU cost per draw call.** 768 triangles took 420-423 µs of P3D in 1, 16, 64 or 256 draws `[measured: Old 3DS, firmware 023A0000]`; the 9.6 µs per draw is CPU ([above](#citro3ds-two-timers)). The provisional timing method does not establish that GPU draw overhead is zero or unmeasurable in other workloads.
 
 ### A frame-level breakdown
 
@@ -115,14 +115,14 @@ With those three sources you can fill in this table for any frame; it is the sta
 
 Write down whether each counter counts attempts, completed work, skipped work or presented frames; inspect every increment site before dividing two counters. Define intervals as disjoint or explicitly nested and do not add a child timer to its parent. A wall-clock interval includes preemption and waits. Publish a complete duration to other threads with appropriate synchronization rather than exposing a transient unsigned subtraction. HGSS found all three pitfalls while diagnosing an Old 3DS port; see the [case study](case-studies/case-study-hgss-port.md#establish-the-bottleneck-and-validate-the-counters) [reported: project worklog, November 2026].
 
-### Probes, samples and denominators: four traps from a DS port
+### Probes, samples and denominators: four traps when profiling
 
-The kohjoh DS port hit each of these while profiling [reported: kohjoh project notes, 2026-11-13, private repository; Old 3DS hardware logs and Azahar runs, as stated per item; `docs/lessons.md`, `docs/testing.md`]:
+Four traps that profiling code itself can set:
 
-- **A tick probe is not free.** A `svcGetSystemTick` pair around each geometry opcode cost about 390-440 ticks per probe on an Old 3DS (the measured cost of timing an empty opcode), which dominated short opcodes. Subtract the probe cost, or prefer sampling ([debugging](debugging.md#sample-the-program-counter-through-azahars-gdb-stub)). Nested callbacks inside a timed region (DMA completion handlers) inflated the interval and also misled.
-- **"Uninstrumented" builds can still carry probes.** One probe in an H-blank loop ignored the project's "profiling off" switch, so the default build made about 800 tick reads per frame. Make probes opt-in at compile time, record the switch in a build-info file, and check the log banner of each run.
-- **Divide by the right frame count.** A per-frame average divided by *presented* frames overstated per-game-frame cost once the renderer skipped pictures, and an early note concluded "near full speed" for a window that ran at half speed. Divide by the count of the thing you are averaging (game ticks for logic cost, pictures for draw cost) and print both counts.
-- **Count where the work goes before building a cache.** The kohjoh display-list cache replayed 4% of geometry words in its first measurement. A guessed cause (lists left open) explained 13%; a coverage counter then showed 65% of words were split mid-command by the DS SDK's 118-word DMA bursts. The fix (submitting the buffer in one transfer) lifted the hit rate to 74% in Azahar. Measure the opportunity first, and attribute misses by reason code, not by guess.
+- **A tick probe is not free.** A `svcGetSystemTick` pair around very short work can cost more than the work itself. Measure the probe cost by timing an empty region, subtract it, or prefer sampling ([debugging](debugging.md#sample-the-program-counter-through-azahars-gdb-stub)). Nested callbacks inside a timed region (DMA completion handlers) can also inflate the interval.
+- **"Uninstrumented" builds can still carry probes.** A probe left in a hot loop can survive a "profiling off" switch if it does not check it. Make probes opt-in at compile time, record the switch in a build-info file, and check the log banner of each run.
+- **Divide by the right frame count.** A per-frame average divided by *presented* frames overstates per-game-frame cost when the renderer skips pictures. Divide by the count of the thing you are averaging (game ticks for logic cost, pictures for draw cost) and print both counts.
+- **Count where the work goes before building a cache.** Measure the opportunity first, and attribute misses by reason code, not by guess: count how often the proposed cache would hit, and split the misses by cause, before building it.
 
 ## Finding the bottleneck
 
@@ -142,7 +142,7 @@ Structure the loop so game logic runs *before* `C3D_FrameBegin` (overlapping the
 
 ## Using the second core
 
-On an Old 3DS a program can borrow a time slice of the system core for one thread after `APT_SetAppCpuTimeLimit`. **New 3DS:** a third core is fully available to `.3dsx` homebrew. Large core-1 shares slow down the system modules your program calls (a third party measured `DSP_FlushDataCache` at 1–5 ms with an 80% share). Placement, priorities, synchronisation and a worker pattern: [threading](threading.md).
+On an Old 3DS a program can borrow a time slice of the system core for one thread after `APT_SetAppCpuTimeLimit`. **New 3DS:** a third core is fully available to `.3dsx` homebrew. Large core-1 shares slow down the system modules your program calls (`[reported]` (libctru issue #556, Old 3DS) `DSP_FlushDataCache` rose from ~0.1 ms to 1–5 ms at an 80% share). Placement, priorities, synchronisation and a worker pattern: [threading](threading.md).
 
 ## Audio deadlines
 
@@ -249,7 +249,7 @@ None of the eleven ports reviewed in the [case studies](case-studies/case-study-
 - **Pace once.** One gate that decides "this frame is finished" and feeds video, audio and frameskip is easier to reason about than three ([Daedalus](case-studies/case-study-daedalus-3ds.md), [frame pacing](PICA200/frame-pacing.md)).
 - **Ask for the clock, then record the answer.** `osSetSpeedupEnable(true)` is called unconditionally by Daedalus, Quake2CTR and Vril and only after a New 3DS check by sm64_3ds and OpenLara `[documented]`; no tree records whether Old 3DS timing changed. Time with it on and off ([testing on hardware](testing-on-hardware.md)).
 - **Move per-pixel work to the GPU when the CPU cannot finish the frame.** The Sonic CD FAQ says the CPU-rendered build needs a New 3DS for full speed and the citro2d build runs at full speed on an Old 3DS but loses real-time palettes `[reported]` ([Sonic CD](case-studies/case-study-sonic-cd-3ds.md)). DXX renders every pixel on the CPU and the older SM64 port does all its vertex work on the CPU; neither states a speed ([DXX](case-studies/case-study-dxx-3ds.md), [older SM64](case-studies/case-study-sm64-3ds.md)).
-- **Where the older SM64 port leaves time on the table (hypotheses):** a three-`mov` vertex shader that moves no work to the GPU, a flush on every state change, a second emission for fog, and a texture upload that initialises and swizzles on the CPU each time ([older SM64](case-studies/case-study-sm64-3ds.md)).
+- **Where the older SM64 port leaves time on the table (hypotheses):** a four-`mov` vertex shader (`mov outpos`, `mov outtc0`, `mov outtc1`, `mov outclr`) that moves no work to the GPU, a flush on every state change, a second emission for fog, and a texture upload that initialises and swizzles on the CPU each time ([older SM64](case-studies/case-study-sm64-3ds.md)).
 - **Give expensive options a switch.** SRB2 3DS exposes stereo, wide mode, colour format, precache and bottom-backlight settings, and sm64ds-enhanced exposes 60 fps, anti-aliasing and the frame counter in a SELECT menu; each lets you measure what it costs on your own scene ([SRB2](case-studies/case-study-srb2-3ds.md), [SM64 DS](case-studies/case-study-sm64ds-enhanced.md)).
 
 ## Technical details
@@ -279,7 +279,6 @@ None of the eleven ports reviewed in the [case studies](case-studies/case-study-
 
 ## Sources
 
-- kohjoh project notes (private repository, no public revision yet; `docs/lessons.md`, `docs/testing.md`, read 2026-11-13) — probe costs, opt-in probes, counter denominators, cache coverage measurement.
 - [citro3d `source/renderqueue.c` at `9f21cf7`](https://github.com/devkitPro/citro3d/blob/9f21cf7b380ce6f9e01a0420f19f0763e5443ca7/source/renderqueue.c) — frame begin/end, nested CPU interval, queue wait, safe readback, timers, V-blank counters, frame-rate limiter and linear-heap flush; rechecked against the local source copy for the November audit.
 - [libctru](https://github.com/devkitPro/libctru) — `os.h` (clocks, `TickCounter`), `services/gspgpu.h` (perf log), `thread.h` (cores, priorities), `services/apt.h`, `source/system/syscalls.c` (FPSCR), `source/services/gspgpu.c`, `svc.h`.
 - [Luma3DS](https://github.com/LumaTeam/Luma3DS) — `sysmodules/loader/source/hbldr.c` (3DSX exheader: clock/L2 flags off, core-1 limit 89, core 2 access), `sysmodules/pm/source/reslimit.c` (scheduler and CPU-time notes).

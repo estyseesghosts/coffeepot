@@ -12,7 +12,7 @@ The registers sit in the ARM11's I/O space at physical `0x10400000`. The GSP mod
 
 ### Map
 
-`GSPGPU:WriteHWRegs` takes these addresses relative to `0x1EB00000`.
+`GSPGPU:WriteHWRegs` takes these addresses relative to `0x1EB00000` (3dbrew's wording): subtract `0x1EB00000` from the user VA in the table, so the hardware ID at user VA `0x1EF00000` is `WriteHWRegs` address `0x400000`, and an offset `X` from the `0x10400000` physical base is `0x400000 + X`. libctru passes `0x400000 + offset` in `gspWriteGxReg` (`source/services/gspgpu.c` at `62b7c42`) `[documented: libctru gspgpu.c]`.
 
 | User VA | Physical | Length | Name | Notes |
 | ------- | -------- | ------ | ---- | ----- |
@@ -50,7 +50,7 @@ Two units (PSC0 at `0x...010`, PSC1 at `0x...020`) fill VRAM with a value, like 
 | +8 | Fill value |
 | +C | Control: bit 0 start/busy, bit 1 finished, bits 8-9 fill width (0 = 16-bit, 1 or 3 = 24-bit, 2 = 32-bit) |
 
-Setting bit 0 starts the fill and aborts any fill still running on that unit. On completion the hardware clears bit 0, sets bit 1 and raises the PSC0/PSC1 interrupt. The addresses must be inside VRAM. GX `SetMemoryFill` uses these; `citro3d` clears render targets with it (`C3D_FrameBufClear` -> `GX_MemoryFill` with width `cfs << 8`, citro3d `framebuffer.c`).
+Setting bit 0 starts the fill and aborts any fill still running on that unit. On completion the hardware clears bit 0, sets bit 1 and raises the PSC0/PSC1 interrupt. The addresses must be inside VRAM. GX `SetMemoryFill` uses these; `citro3d` clears render targets with it (`C3D_FrameBufClear` -> `GX_MemoryFill` with width `cfs << 8`, citro3d [`framebuffer.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/framebuffer.c)).
 
 ### Hotspot profiling
 
@@ -146,4 +146,5 @@ Homebrew does not touch these directly: `libctru` wraps them as `GX_MemoryFill`,
 ## Sources
 
 - [3dbrew: GPU/External Registers](https://www.3dbrew.org/wiki/GPU/External_Registers) — address map, memory fill, hotspot profiling, transfer engine, command list, init values.
-- citro3d `source/framebuffer.c` — how memory fills and display transfers are driven from user code.
+- citro3d [`source/framebuffer.c`](https://github.com/devkitPro/citro3d/blob/9f21cf7/source/framebuffer.c) at `9f21cf7` — how memory fills and display transfers are driven from user code.
+- libctru [`source/services/gspgpu.c`](https://github.com/devkitPro/libctru/blob/62b7c42/libctru/source/services/gspgpu.c) at `62b7c42` — the `0x400000 + offset` form of `GSPGPU_WriteHWRegs` addresses.
